@@ -49,6 +49,19 @@ export const HUD = {
   panelWidthFraction: 0.75,
 } as const;
 
+/** Collectible things floating in space. */
+export const PICKUPS = {
+  matter: { radius: 0.14 },
+  /** Loot flies out of explosions at this speed range (units/s)... */
+  ejectSpeed: [2, 4],
+  /** ...and slows down at this rate (per second) while drifting. */
+  drag: 3,
+  /** Seconds after spawning before magnets can grab it, so the burst is visible. */
+  collectDelay: 0.35,
+  /** Top speed (units/s) of a pickup being pulled in; faster than the ship so it catches up. */
+  magnetPullSpeed: 12,
+} as const;
+
 export const MINIMAP = {
   /** Same size as the joystick's base circle. */
   radiusPx: JOYSTICK_RADIUS,
@@ -56,4 +69,5 @@ export const MINIMAP = {
   rangeUnits: 25,
   playerColor: '#5effc8',
   hostileColor: '#ff4d6d',
+  pickupColor: 'rgba(170, 176, 186, 0.8)',
 } as const;

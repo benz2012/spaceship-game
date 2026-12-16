@@ -45,6 +45,14 @@ export const drawMinimap = (
   ctx.stroke();
 
   const rim = r - 4;
+  // Pickups: tiny dots, only when within range (no rim pinning — too noisy).
+  ctx.fillStyle = MINIMAP.pickupColor;
+  for (const pickup of world.pickups) {
+    const o = scale(sub(pickup.pos, player.pos), pxPerUnit);
+    if (length(o) > rim) continue;
+    ctx.fillRect(cx + o.x - 1, cy - o.y - 1, 2, 2);
+  }
+
   for (const ship of world.ships) {
     if (ship === player) continue;
     let offset = scale(sub(ship.pos, player.pos), pxPerUnit);

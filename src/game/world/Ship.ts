@@ -2,6 +2,8 @@ import { Health } from '../core/Health';
 import { add, angleDiff, clamp, damp, length, lerp, scale, vec, type Vec2 } from '../core/math';
 import { Stats } from '../core/Stats';
 import type { Hull } from '../render/hulls';
+import type { LootTable } from './loot';
+import type { Wallet } from './Wallet';
 import type { Weapon } from './Weapon';
 import type { World } from './World';
 
@@ -11,8 +13,9 @@ export type Faction = 'player' | 'hostile';
  * maxHealth: hit points. maxSpeed: units/s. acceleration / deceleration:
  * how quickly velocity eases toward the throttle while it's held / released
  * (per second). turnRate: how quickly the nose swings toward its desired heading.
+ * magnetRange: extra reach (units, beyond touching) at which pickups get pulled in.
  */
-export type ShipStatKey = 'maxHealth' | 'maxSpeed' | 'acceleration' | 'deceleration' | 'turnRate';
+export type ShipStatKey = 'maxHealth' | 'maxSpeed' | 'acceleration' | 'deceleration' | 'turnRate' | 'magnetRange';
 
 /**
  * Decides what a ship wants to do each step by setting `throttle` and
@@ -32,6 +35,9 @@ export interface ShipOptions {
   readonly controller: ShipController;
   readonly weapons: Weapon[];
   readonly position: Vec2;
+  /** Ships with a wallet collect pickups into it. */
+  readonly wallet?: Wallet;
+  readonly loot?: LootTable;
 }
 
 let nextId = 1;
@@ -49,6 +55,8 @@ export class Ship {
   hull: Hull;
   controller: ShipController;
   weapons: Weapon[];
+  readonly wallet: Wallet | null;
+  readonly loot: LootTable;
 
   /** World position and velocity, in units and units/s. */
   pos: Vec2;
@@ -82,6 +90,8 @@ export class Ship {
     this.hull = options.hull;
     this.controller = options.controller;
     this.weapons = options.weapons;
+    this.wallet = options.wallet ?? null;
+    this.loot = options.loot ?? {};
     this.pos = { ...options.position };
   }
 

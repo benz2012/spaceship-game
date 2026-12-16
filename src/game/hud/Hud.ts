@@ -2,6 +2,7 @@ import { HUD, MINIMAP } from '../config/tuning';
 import type { Screen } from '../engine/Screen';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
+import { drawMatterBlob } from '../render/matter';
 import { drawMinimap } from './Minimap';
 import { drawWeaponIndicator } from './WeaponIndicator';
 
@@ -15,6 +16,10 @@ const WEAPON_R = 28;
  * of a right-handed thumb.
  */
 export class Hud {
+  /** For the "just collected" pulse on the Matter counter. */
+  private shownMatter = 0;
+  private matterPulseUntil = 0;
+
   constructor(private readonly screen: Screen) {}
 
   render(ctx: CanvasRenderingContext2D, world: World, player: Ship): void {
@@ -90,11 +95,30 @@ export class Hud {
     ctx.fillStyle = 'rgba(8, 16, 32, 0.6)';
     for (let i = 1; i < 10; i++) ctx.fillRect(barX + (barW * i) / 10 - 0.5, barY, 1, barH);
 
-    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(127, 216, 255, 0.75)';
+    // Bottom row: currency on the left, a small position readout on the right.
+    const rowY = y + 47;
+    if (player.wallet) this.drawMatter(ctx, player.wallet.get('matter'), barX, rowY);
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(127, 216, 255, 0.45)';
     // `|| 0` turns -0 into 0.
-    ctx.fillText(`${Math.round(player.pos.x) || 0} · ${Math.round(player.pos.y) || 0}`, barX, y + 49);
+    ctx.fillText(`${Math.round(player.pos.x) || 0} · ${Math.round(player.pos.y) || 0}`, barX + barW, rowY);
+  }
+
+  private drawMatter(ctx: CanvasRenderingContext2D, amount: number, x: number, cy: number): void {
+    const now = performance.now();
+    if (amount > this.shownMatter) this.matterPulseUntil = now + 250;
+    this.shownMatter = amount;
+    const pulse = Math.max(0, (this.matterPulseUntil - now) / 250);
+
+    const iconR = 5.5 * (1 + pulse * 0.35);
+    drawMatterBlob(ctx, x + 6, cy, iconR, 3, now / 1000);
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = pulse > 0 ? '#ffffff' : 'rgba(214, 219, 226, 0.9)';
+    ctx.fillText(String(amount), x + 16, cy + 0.5);
   }
 
   private drawRespawnCountdown(ctx: CanvasRenderingContext2D, player: Ship, cx: number, cy: number): void {

@@ -8,6 +8,7 @@ import { Hud } from './hud/Hud';
 import { Starfield } from './render/Starfield';
 import { WorldRenderer } from './render/WorldRenderer';
 import { ringField } from './world/enemyField';
+import { dropLoot } from './world/loot';
 import type { Ship } from './world/Ship';
 import { createPlayerShip, createRaider } from './world/shipFactory';
 import { World } from './world/World';
@@ -34,6 +35,9 @@ export class Game {
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
     for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createRaider(position));
+
+    // Rule: destroyed ships burst into their loot.
+    this.world.events.on('shipDestroyed', ({ ship }) => dropLoot(this.world, ship));
 
     // Rule: when the player is destroyed, respawn at spawn, frozen for a while.
     this.world.events.on('shipDestroyed', ({ ship }) => {

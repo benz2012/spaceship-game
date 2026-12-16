@@ -2,6 +2,7 @@ import { normalize, scale, sub } from '../core/math';
 import type { Camera } from '../engine/Camera';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
+import { drawMatterBlob } from './matter';
 
 /** Draws everything in world space: range rings, shots, ships, effects. */
 export class WorldRenderer {
@@ -12,6 +13,13 @@ export class WorldRenderer {
     const ppu = cam.pxPerUnit;
 
     if (player.active) this.drawRangeRings(ctx, player);
+
+    for (const pickup of world.pickups) {
+      const p = cam.toScreen(pickup.pos);
+      // Pop in over the first moments instead of appearing full size.
+      const grow = Math.min(1, pickup.age / 0.15);
+      drawMatterBlob(ctx, p.x, p.y, pickup.radius * ppu * grow, pickup.seed, pickup.age);
+    }
 
     for (const p of world.projectiles) {
       const head = cam.toScreen(p.pos);

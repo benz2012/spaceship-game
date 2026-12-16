@@ -1,6 +1,8 @@
 import { EventBus } from '../core/Events';
-import { add, distance, scale, sub, type Vec2 } from '../core/math';
+import { PICKUPS } from '../config/tuning';
+import { add, damp, distance, lerp, normalize, scale, sub, type Vec2 } from '../core/math';
 import { Explosion, type Effect } from './effects';
+import type { Pickup } from './Pickup';
 import type { Projectile } from './Projectile';
 import type { Ship } from './Ship';
 import type { Weapon } from './Weapon';
@@ -14,6 +16,7 @@ export interface WorldEvents {
    * removes dead ships at the end of the step.
    */
   shipDestroyed: { ship: Ship };
+  pickupCollected: { ship: Ship; pickup: Pickup };
 }
 
 /**
@@ -25,6 +28,7 @@ export class World {
   ships: Ship[] = [];
   projectiles: Projectile[] = [];
   effects: Effect[] = [];
+  pickups: Pickup[] = [];
 
   addShip(ship: Ship): void {
     this.ships.push(ship);
@@ -34,17 +38,23 @@ export class World {
     this.effects.push(effect);
   }
 
+  addPickup(pickup: Pickup): void {
+    this.pickups.push(pickup);
+  }
+
   update(dt: number): void {
     for (const ship of this.ships) ship.update(dt, this);
     this.separateShips();
     for (const ship of this.ships) this.autoFire(ship);
     for (const p of this.projectiles) p.update(dt);
     this.resolveHits();
+    this.updatePickups(dt);
     for (const e of this.effects) e.update(dt);
 
     this.ships = this.ships.filter((s) => s.alive);
     this.projectiles = this.projectiles.filter((p) => p.alive);
     this.effects = this.effects.filter((e) => e.alive);
+    this.pickups = this.pickups.filter((p) => p.alive);
   }
 
   /** Closest active ship of another faction within `range` units, if any. */
@@ -96,6 +106,46 @@ export class World {
         cancelToward(b, scale(n, -1));
       }
     }
+  }
+
+  /**
+   * Pickups drift and slow down, until a ship with a wallet comes within its
+   * magnet range; then they're pulled in and collected on contact.
+   */
+  private updatePickups(dt: number): void {
+    for (const p of this.pickups) {
+      p.age += dt;
+      const collector = p.age >= PICKUPS.collectDelay ? this.nearestCollector(p) : null;
+      if (collector) {
+        const pull = scale(normalize(sub(collector.pos, p.pos)), PICKUPS.magnetPullSpeed);
+        const t = damp(10, dt);
+        p.vel = { x: lerp(p.vel.x, pull.x, t), y: lerp(p.vel.y, pull.y, t) };
+      } else {
+        p.vel = scale(p.vel, Math.exp(-PICKUPS.drag * dt));
+      }
+      p.pos = add(p.pos, scale(p.vel, dt));
+
+      if (collector && distance(p.pos, collector.pos) <= collector.radius + p.radius) {
+        collector.wallet!.add(p.currency, p.amount);
+        p.alive = false;
+        this.events.emit('pickupCollected', { ship: collector, pickup: p });
+      }
+    }
+  }
+
+  /** Closest living ship with a wallet whose body + magnet range reaches the pickup. */
+  private nearestCollector(p: Pickup): Ship | null {
+    let best: Ship | null = null;
+    let bestDist = Infinity;
+    for (const ship of this.ships) {
+      if (!ship.wallet || !ship.alive) continue;
+      const d = distance(p.pos, ship.pos);
+      if (d <= ship.radius + p.radius + ship.stats.get('magnetRange') && d < bestDist) {
+        best = ship;
+        bestDist = d;
+      }
+    }
+    return best;
   }
 
   private resolveHits(): void {

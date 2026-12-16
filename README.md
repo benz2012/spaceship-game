@@ -33,7 +33,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   ring, whichever way the ship is facing. The round button bottom-left shows
   the reload.
 
-HUD: status panel top-left (pilot, hull, position), weapon buttons top-right,
+- **Matter** (currency): destroyed enemies burst into grey blobs. Fly into
+  them, or near them; your ship's magnet pulls them in.
+
+HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).
 
 ## How the game is put together
@@ -67,9 +70,13 @@ src/game/
     shipFactory.ts        Assembles ships from blueprints
     enemyField.ts         Scatters enemy positions around a ring
     effects.ts            Visual-only effects (explosions)
+    Pickup.ts             Collectible floating in space (Matter blobs)
+    Wallet.ts             Currency balances (Matter, and future currencies)
+    loot.ts               Loot tables and ejecting drops when a ship is destroyed
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
+    matter.ts             The Matter blob (world and HUD icon)
     Starfield.ts          Parallax background
   hud/                    Screen-space UI
     Hud.ts                Layout: status panel, weapon buttons, respawn countdown
@@ -100,7 +107,15 @@ undo();
 
 **Systems talk through events.** `World.events` emits `weaponFired`,
 `shipDamaged` and `shipDestroyed`; the player respawn rule in `Game.ts` is
-just a `shipDestroyed` listener. Sound, score or loot can hook in the same way.
+just a `shipDestroyed` listener, and so is dropping loot. `pickupCollected`
+fires when something is picked up. Sound, score or achievements can hook in the
+same way.
+
+**Loot and magnets.** Each blueprint in `config/ships.ts` has a `loot` table
+(e.g. `matter: [3, 5]` blobs). Ships with a `Wallet` collect pickups on
+contact, and from further out via the `magnetRange` stat, which upgrades can
+raise like any other stat. Drift, pull speed and pickup delay are in `PICKUPS`
+in `tuning.ts`.
 
 ## Releasing
 
