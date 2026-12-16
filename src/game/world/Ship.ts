@@ -1,0 +1,153 @@
+import { Health } from '../core/Health';
+import { add, angleDiff, clamp, damp, length, lerp, scale, vec, type Vec2 } from '../core/math';
+import { Stats } from '../core/Stats';
+import type { Hull } from '../render/hulls';
+import type { Weapon } from './Weapon';
+import type { World } from './World';
+
+export type Faction = 'player' | 'hostile';
+
+/**
+ * maxHealth: hit points. maxSpeed: units/s. acceleration / deceleration:
+ * how quickly velocity eases toward the throttle while it's held / released
+ * (per second). turnRate: how quickly the nose swings toward its desired heading.
+ */
+export type ShipStatKey = 'maxHealth' | 'maxSpeed' | 'acceleration' | 'deceleration' | 'turnRate';
+
+/**
+ * Decides what a ship wants to do each step by setting `throttle` and
+ * `desiredHeading`. Swap controllers to change behaviour (player input,
+ * stationary turret, patrol AI, ...) without changing Ship.
+ */
+export interface ShipController {
+  update(ship: Ship, dt: number, world: World): void;
+}
+
+export interface ShipOptions {
+  readonly faction: Faction;
+  readonly stats: Readonly<Record<ShipStatKey, number>>;
+  /** Collision radius in world units. */
+  readonly radius: number;
+  readonly hull: Hull;
+  readonly controller: ShipController;
+  readonly weapons: Weapon[];
+  readonly position: Vec2;
+}
+
+let nextId = 1;
+
+/**
+ * Any ship, player or enemy. What makes ships differ is composed in:
+ * stats (data), controller (behaviour), weapons (equipment) and hull (looks).
+ */
+export class Ship {
+  readonly id = nextId++;
+  readonly faction: Faction;
+  readonly stats: Stats<ShipStatKey>;
+  readonly health: Health;
+  readonly radius: number;
+  hull: Hull;
+  controller: ShipController;
+  weapons: Weapon[];
+
+  /** World position and velocity, in units and units/s. */
+  pos: Vec2;
+  vel: Vec2 = vec();
+  heading = 0;
+
+  /** Set by the controller: desired movement, length 0..1, in world space. */
+  throttle: Vec2 = vec();
+  /** Set by the controller: heading to turn toward, or null to hold course. */
+  desiredHeading: number | null = null;
+
+  alive = true;
+  /** Seconds left frozen: no control, no firing, can't be hurt. */
+  frozenFor = 0;
+
+  // Presentation state read by the hull renderer.
+  /** Visual bank (radians) while turning. */
+  tilt = 0;
+  /** Smoothed engine power 0..1. */
+  thrust = 0;
+  /** Seconds of white hit-flash remaining. */
+  hitFlash = 0;
+  /** Seconds this ship has existed; handy for animation. */
+  age = 0;
+
+  constructor(options: ShipOptions) {
+    this.faction = options.faction;
+    this.stats = new Stats(options.stats);
+    this.health = new Health(() => this.stats.get('maxHealth'));
+    this.radius = options.radius;
+    this.hull = options.hull;
+    this.controller = options.controller;
+    this.weapons = options.weapons;
+    this.pos = { ...options.position };
+  }
+
+  get frozen(): boolean {
+    return this.frozenFor > 0;
+  }
+
+  /** Whether the ship can steer, fire, and be targeted or damaged. */
+  get active(): boolean {
+    return this.alive && !this.frozen;
+  }
+
+  /** Speed as a fraction of max, as a vector (for camera lead etc.). */
+  get normalizedVelocity(): Vec2 {
+    const max = this.stats.get('maxSpeed');
+    return max > 0 ? scale(this.vel, 1 / max) : vec();
+  }
+
+  update(dt: number, world: World): void {
+    this.age += dt;
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    for (const weapon of this.weapons) weapon.update(dt);
+
+    if (this.frozen) {
+      this.frozenFor = Math.max(0, this.frozenFor - dt);
+      this.throttle = vec();
+      this.desiredHeading = null;
+    } else {
+      this.controller.update(this, dt, world);
+    }
+
+    this.move(dt);
+  }
+
+  /** Puts the ship back at full health at `position`, frozen for `freezeSeconds`. */
+  respawn(position: Vec2, freezeSeconds: number): void {
+    this.alive = true;
+    this.pos = { ...position };
+    this.vel = vec();
+    this.heading = 0;
+    this.tilt = 0;
+    this.thrust = 0;
+    this.health.refill();
+    this.frozenFor = freezeSeconds;
+    for (const weapon of this.weapons) weapon.reset();
+  }
+
+  private move(dt: number): void {
+    const amp = length(this.throttle);
+    const maxSpeed = this.stats.get('maxSpeed');
+    const t = damp(this.stats.get(amp > 0 ? 'acceleration' : 'deceleration'), dt);
+    this.vel = {
+      x: lerp(this.vel.x, this.throttle.x * maxSpeed, t),
+      y: lerp(this.vel.y, this.throttle.y * maxSpeed, t),
+    };
+    // Exponential easing never quite reaches zero; settle fully so the
+    // starfield comes to a dead stop.
+    if (amp === 0 && length(this.vel) < 0.05) this.vel = vec();
+    this.pos = add(this.pos, scale(this.vel, dt));
+    this.thrust = lerp(this.thrust, amp, damp(12, dt));
+
+    let turned = 0;
+    if (this.desiredHeading !== null) {
+      turned = angleDiff(this.heading, this.desiredHeading) * damp(this.stats.get('turnRate'), dt);
+      this.heading += turned;
+    }
+    this.tilt = lerp(this.tilt, clamp((turned / dt) * 0.12, -0.7, 0.7), damp(10, dt));
+  }
+}

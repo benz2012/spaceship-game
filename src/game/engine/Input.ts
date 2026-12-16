@@ -1,5 +1,5 @@
 import { Joystick } from './Joystick';
-import type { Vec2 } from './math';
+import type { Vec2 } from '../core/math';
 
 /**
  * Unified input: touch / mouse / pen drive a floating joystick via Pointer

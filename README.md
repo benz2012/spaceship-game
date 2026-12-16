@@ -29,27 +29,72 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   direction you drag steers the ship; how far you drag (up to the edge of the
   outer circle) sets its speed. Lift your finger to let the ship coast to a stop.
 - **Keyboard:** arrow keys or WASD.
+- **Weapons fire automatically** at the nearest enemy inside the dashed range
+  ring, whichever way the ship is facing. The round button bottom-left shows
+  the reload.
 
-## Project layout
+## How the game is put together
 
 ```
-index.html            Page shell (mobile viewport, meta tags, inline icon)
-src/main.ts           Entry point
-src/style.css         Full-screen canvas, disables scroll/zoom/selection
+index.html                Page shell (mobile viewport, meta tags, inline icon)
+src/main.ts               Entry point (dev builds expose `__game` in the console)
+src/style.css             Full-screen canvas, disables scroll/zoom/selection
 src/game/
-  Game.ts             Owns all systems; top-level update/render
-  Loop.ts             Fixed-timestep (60 Hz) loop on requestAnimationFrame
-  Screen.ts           Canvas sizing + devicePixelRatio scaling
-  Input.ts            Pointer (touch/mouse/pen) + keyboard input
-  Joystick.ts         Floating virtual joystick: math + drawing
-  Ship.ts             Player ship: velocity, centered spring offset, drawing
-  Starfield.ts        Parallax stars that scroll opposite the ship's motion
-  math.ts             Small vector/math helpers
+  Game.ts                 Builds the world, wires systems, applies game rules (respawn)
+  config/                 Every tunable number lives here
+    tuning.ts             Unit size, spawn, respawn freeze, enemy ring, camera feel
+    ships.ts              Ship blueprints: base stats, collision radius, weapons
+    weapons.ts            Weapon catalog: damage, range, cooldown, projectile speed/look
+  core/                   Game-agnostic building blocks
+    Stats.ts              Base values + stackable add/multiply modifiers (upgrades, buffs)
+    Health.ts             Damage/heal pool whose max comes from a stat
+    Events.ts             Typed publish/subscribe
+    math.ts, rng.ts       Vectors, angles, seeded random numbers
+  engine/                 Platform plumbing
+    Loop.ts               Fixed-timestep (60 Hz) loop
+    Screen.ts             Canvas sizing, devicePixelRatio, safe-area insets
+    Input.ts, Joystick.ts Pointer/keyboard input and the floating joystick
+    Camera.ts             World units ↔ screen pixels, zoom, springy follow
+  world/                  Game state and rules, all in world units
+    World.ts              Holds ships/projectiles/effects; auto-fire, hits, collisions, events
+    Ship.ts               One class for every ship; behaviour is composed in
+    controllers.ts        Strategies that steer a ship (player input, stationary turret)
+    Weapon.ts             Weapon instance: own stats, reload, target; subclass for new fire patterns
+    Projectile.ts         Straight-flying shot with limited range
+    shipFactory.ts        Assembles ships from blueprints
+    enemyField.ts         Scatters enemy positions around a ring
+    effects.ts            Visual-only effects (explosions)
+  render/                 Drawing only
+    WorldRenderer.ts      Ships, shots, range rings, health bars, effects
+    hulls.ts              How each ship type looks
+    Starfield.ts          Parallax background
+  hud/                    Screen-space UI: health, position, weapon buttons
 ```
 
-All game code draws in CSS pixels; `Screen` handles the high-DPI scaling.
-`update(dt)` always receives a fixed `dt` of 1/60 s, so movement is the same
-on 60 Hz and 120 Hz phones.
+**World space.** Positions are in world units with y pointing up; the player
+starts at (0, 0). One unit is `UNIT_PX` (50) screen pixels at zoom 1, about
+the size of a ship. Only `Camera` converts to pixels, so the view can zoom
+without game code changing.
+
+**Ships are composed, not subclassed.** A ship is `Stats` (numbers) + a
+`ShipController` (who steers) + `Weapon`s (equipment) + a `Hull` (looks).
+A new enemy type is usually a blueprint in `config/ships.ts`, maybe a new
+controller or hull, and a factory function.
+
+**Upgrades and consumables** change ship or weapon stats with modifiers
+rather than editing base numbers, so they can be undone:
+
+```ts
+// +25 max health from an upgrade; remove everything it added later with removeSource.
+player.stats.addModifier('maxHealth', { op: 'add', value: 25, source: 'upgrade:armor-1' });
+// Fire 20% faster while a consumable lasts.
+const undo = player.weapons[0].stats.addModifier('cooldown', { op: 'mul', value: 0.8, source: 'consumable:overdrive' });
+undo();
+```
+
+**Systems talk through events.** `World.events` emits `weaponFired`,
+`shipDamaged` and `shipDestroyed`; the player respawn rule in `Game.ts` is
+just a `shipDestroyed` listener. Sound, score or loot can hook in the same way.
 
 ## Releasing
 
