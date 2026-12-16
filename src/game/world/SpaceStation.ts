@@ -1,7 +1,7 @@
-import { distance, type Vec2 } from '../core/math';
+import type { Vec2 } from '../core/math';
 import type { Ship } from './Ship';
+import { DockingTracker, type DockableStation } from './Station';
 import type { Cost } from './Wallet';
-import type { Station } from './Station';
 import type { World } from './World';
 
 /**
@@ -9,13 +9,11 @@ import type { World } from './World';
  * anything to ships itself; it announces docking and undocking so the UI
  * (the station sheet) can react.
  */
-export class SpaceStation implements Station {
+export class SpaceStation implements DockableStation {
   readonly kind = 'spaceStation';
-  /** Ships with a wallet currently inside. */
-  readonly docked = new Set<Ship>();
+  private readonly docking = new DockingTracker(this);
 
   constructor(
-    /** Stable key for things tied to this station, e.g. docking licenses. */
     readonly id: string,
     readonly name: string,
     readonly description: string,
@@ -25,19 +23,12 @@ export class SpaceStation implements Station {
     readonly licenseCost: Cost,
   ) {}
 
+  /** Ships with a wallet currently inside. */
+  get docked(): ReadonlySet<Ship> {
+    return this.docking.docked;
+  }
+
   update(_dt: number, world: World): void {
-    const inside = new Set(
-      world.ships.filter((s) => s.alive && s.wallet !== null && distance(s.pos, this.pos) <= this.radius),
-    );
-    for (const ship of inside) {
-      if (this.docked.has(ship)) continue;
-      this.docked.add(ship);
-      world.events.emit('shipDocked', { ship, station: this });
-    }
-    for (const ship of this.docked) {
-      if (inside.has(ship)) continue;
-      this.docked.delete(ship);
-      world.events.emit('shipUndocked', { ship, station: this });
-    }
+    this.docking.update(world);
   }
 }

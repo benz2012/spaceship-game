@@ -2,7 +2,7 @@ import { MINIMAP } from '../config/tuning';
 import { fromHeading, type Vec2 } from '../core/math';
 import { randRange, seededRng, type Rng } from '../core/rng';
 import type { Camera } from '../engine/Camera';
-import type { RepairBay } from '../world/RepairBay';
+import type { RepairOutpost } from '../world/RepairOutpost';
 import type { SpaceStation } from '../world/SpaceStation';
 import type { Station } from '../world/Station';
 import { drawMatterBlob } from './matter';
@@ -12,33 +12,33 @@ const MINT = '94, 255, 200';
 
 /** Draws any station by kind. */
 export const drawStation = (ctx: CanvasRenderingContext2D, station: Station, camera: Camera, time: number): void => {
-  if (station.kind === 'repairBay') drawRepairBay(ctx, station as RepairBay, camera, time);
+  if (station.kind === 'repairOutpost') drawRepairOutpost(ctx, station as RepairOutpost, camera, time);
   else if (station.kind === 'spaceStation') drawSpaceStation(ctx, station as SpaceStation, camera, time);
 };
 
-// --- Repair bay -----------------------------------------------------------
+// --- Repair outpost -----------------------------------------------------------
 
-/** Decorative bits around the bay, in world units relative to its center. */
-interface BayLayout {
+/** Decorative bits around the outpost, in world units relative to its center. */
+interface OutpostLayout {
   modules: { at: Vec2; w: number; h: number; angle: number; light: number }[];
   cranes: { base: Vec2; elbow: Vec2; tip: Vec2 }[];
   bots: { r: number; speed: number; phase: number }[];
 }
 
-const layouts = new WeakMap<RepairBay, BayLayout>();
+const layouts = new WeakMap<RepairOutpost, OutpostLayout>();
 
-const layoutFor = (bay: RepairBay): BayLayout => {
-  let layout = layouts.get(bay);
+const layoutFor = (outpost: RepairOutpost): OutpostLayout => {
+  let layout = layouts.get(outpost);
   if (!layout) {
-    // Seeded by position so the same bay always looks the same.
-    layout = buildLayout(seededRng(Math.round(bay.pos.x * 73 + bay.pos.y * 151 + 7)), bay.radius);
-    layouts.set(bay, layout);
+    // Seeded by position so the same outpost always looks the same.
+    layout = buildLayout(seededRng(Math.round(outpost.pos.x * 73 + outpost.pos.y * 151 + 7)), outpost.radius);
+    layouts.set(outpost, layout);
   }
   return layout;
 };
 
-const buildLayout = (rng: Rng, R: number): BayLayout => {
-  const modules: BayLayout['modules'] = [];
+const buildLayout = (rng: Rng, R: number): OutpostLayout => {
+  const modules: OutpostLayout['modules'] = [];
   for (let i = 0; i < 11; i++) {
     const angle = (i / 11) * Math.PI * 2 + randRange(rng, -0.15, 0.15);
     modules.push({
@@ -49,7 +49,7 @@ const buildLayout = (rng: Rng, R: number): BayLayout => {
       light: rng() * 10,
     });
   }
-  const cranes: BayLayout['cranes'] = [];
+  const cranes: OutpostLayout['cranes'] = [];
   for (let i = 0; i < 4; i++) {
     const a = ((i + 0.5) / 4) * Math.PI * 2 + randRange(rng, -0.2, 0.2);
     const side = rng() < 0.5 ? -0.25 : 0.25;
@@ -59,7 +59,7 @@ const buildLayout = (rng: Rng, R: number): BayLayout => {
       tip: scaleVec(fromHeading(a + side * 0.55), R - 0.45),
     });
   }
-  const bots: BayLayout['bots'] = [];
+  const bots: OutpostLayout['bots'] = [];
   for (let i = 0; i < 6; i++) {
     bots.push({ r: R + randRange(rng, -0.1, 0.25), speed: randRange(rng, 0.25, 0.6) * (rng() < 0.5 ? -1 : 1), phase: rng() * Math.PI * 2 });
   }
@@ -68,12 +68,12 @@ const buildLayout = (rng: Rng, R: number): BayLayout => {
 
 const scaleVec = (v: Vec2, s: number): Vec2 => ({ x: v.x * s, y: v.y * s });
 
-const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Camera, time: number): void => {
-  const c = camera.toScreen(bay.pos);
+const drawRepairOutpost = (ctx: CanvasRenderingContext2D, outpost: RepairOutpost, camera: Camera, time: number): void => {
+  const c = camera.toScreen(outpost.pos);
   const ppu = camera.pxPerUnit;
-  const R = bay.radius * ppu;
-  const active = bay.servicing.size > 0;
-  const layout = layoutFor(bay);
+  const R = outpost.radius * ppu;
+  const active = outpost.servicing.size > 0;
+  const layout = layoutFor(outpost);
   // World offset (y up) → screen point.
   const at = (v: Vec2): Vec2 => ({ x: c.x + v.x * ppu, y: c.y - v.y * ppu });
 
@@ -160,7 +160,7 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
   // Repair beams from crane tips to ships being serviced
   if (active) {
     ctx.lineWidth = 1.5;
-    for (const ship of bay.servicing) {
+    for (const ship of outpost.servicing) {
       const s = camera.toScreen(ship.pos);
       layout.cranes.forEach((cr, i) => {
         ctx.strokeStyle = `rgba(${MINT}, ${0.35 + 0.35 * Math.abs(Math.sin(time * 9 + i * 1.7))})`;
@@ -174,7 +174,7 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
   }
 
   // Progress toward the next conversion, as a ring filling around the ship.
-  for (const ship of bay.servicing) {
+  for (const ship of outpost.servicing) {
     const s = camera.toScreen(ship.pos);
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
@@ -184,11 +184,11 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
     ctx.stroke();
     ctx.strokeStyle = `rgb(${MINT})`;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, (ship.radius + 0.3) * ppu, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * bay.progressOf(ship));
+    ctx.arc(s.x, s.y, (ship.radius + 0.3) * ppu, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * outpost.progressOf(ship));
     ctx.stroke();
   }
 
-  // Little drones circling the bay
+  // Little drones circling the outpost
   ctx.fillStyle = '#ffd166';
   for (const bot of layout.bots) {
     const p = at(scaleVec(fromHeading(bot.phase + time * bot.speed), bot.r));
@@ -196,28 +196,28 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
   }
 
   ctx.restore();
-  drawRepairBayLabel(ctx, bay, camera, active, time);
+  drawRepairOutpostLabel(ctx, outpost, camera, active, time);
 };
 
 /**
  * Price tag just below the circle (players arrive from spawn, to the south):
- * "REPAIR BAY" then "(blob) 1 → 1 HULL": the exchange rate. How fast it
+ * "REPAIR OUTPOST" then "(blob) 1 → 1 HULL": the exchange rate. How fast it
  * converts is left for the player to discover.
  */
-const drawRepairBayLabel = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Camera, active: boolean, time: number): void => {
-  const heal = bay.stats.get('healthPerMatter');
+const drawRepairOutpostLabel = (ctx: CanvasRenderingContext2D, outpost: RepairOutpost, camera: Camera, active: boolean, time: number): void => {
+  const heal = outpost.stats.get('healthPerMatter');
   const fmt = (n: number): string => String(Number(n.toFixed(2)));
   const text = `1 → ${fmt(heal)} HULL`;
 
-  const title = camera.toScreen({ x: bay.pos.x, y: bay.pos.y - bay.radius - 0.75 });
-  const line = camera.toScreen({ x: bay.pos.x, y: bay.pos.y - bay.radius - 1.07 });
+  const title = camera.toScreen({ x: outpost.pos.x, y: outpost.pos.y - outpost.radius - 0.75 });
+  const line = camera.toScreen({ x: outpost.pos.x, y: outpost.pos.y - outpost.radius - 1.07 });
 
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = `rgba(${MINT}, ${active ? 1 : 0.75})`;
   ctx.font = 'bold 10px system-ui, sans-serif';
-  ctx.fillText('REPAIR BAY', title.x, title.y);
+  ctx.fillText('REPAIR OUTPOST', title.x, title.y);
 
   ctx.font = '11px system-ui, sans-serif';
   const w = ctx.measureText(text).width;
@@ -230,7 +230,7 @@ const drawRepairBayLabel = (ctx: CanvasRenderingContext2D, bay: RepairBay, camer
   ctx.restore();
 };
 
-/** Minimap marker for stations: small green square for repair bays, larger cyan diamond for space stations. */
+/** Minimap marker for stations: small green square for repair outposts, larger cyan diamond for space stations. */
 export const drawStationBlip = (ctx: CanvasRenderingContext2D, station: Station, x: number, y: number): void => {
   ctx.lineWidth = 1.5;
   if (station.kind === 'spaceStation') {

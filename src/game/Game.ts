@@ -2,7 +2,7 @@ import {
   CAMERA,
   ENEMY_FIELD,
   PLAYER_SPAWN,
-  REPAIR_BAY,
+  REPAIR_OUTPOST,
   RESPAWN_FREEZE_SECONDS,
   RESPAWN_HEALTH,
   SPACE_STATION,
@@ -21,7 +21,8 @@ import { WorldRenderer } from './render/WorldRenderer';
 import { FloatingText, WarpIn } from './world/effects';
 import { ringField } from './world/enemyField';
 import { dropLoot } from './world/loot';
-import { RepairBay } from './world/RepairBay';
+import { RepairOutpost } from './world/RepairOutpost';
+import { isDockable } from './world/Station';
 import type { Ship } from './world/Ship';
 import { createPlayerShip, createSentry } from './world/shipFactory';
 import { SpaceStation } from './world/SpaceStation';
@@ -54,7 +55,16 @@ export class Game {
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
     for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createSentry(position));
-    this.world.addStation(new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats));
+    this.world.addStation(
+      new RepairOutpost(
+        REPAIR_OUTPOST.id,
+        REPAIR_OUTPOST.name,
+        REPAIR_OUTPOST.description,
+        REPAIR_OUTPOST.position,
+        REPAIR_OUTPOST.radius,
+        REPAIR_OUTPOST.stats,
+      ),
+    );
     this.world.addStation(
       new SpaceStation(
         SPACE_STATION.id,
@@ -66,20 +76,21 @@ export class Game {
       ),
     );
 
-    // Docking at a space station offers its sheet (station info + upgrades).
+    // Docking at a station offers its sheet (station info + its services).
     this.upgrades = new Upgrades(this.player);
     this.licenses = new Licenses(this.player.wallet!);
     this.stationUI = new StationUI(this.player, this.upgrades, this.licenses);
     this.world.events.on('shipDocked', ({ ship, station }) => {
-      if (ship === this.player && station instanceof SpaceStation) this.stationUI.dock(station);
+      if (ship === this.player && isDockable(station)) this.stationUI.dock(station);
     });
     this.world.events.on('shipUndocked', ({ ship, station }) => {
-      if (ship === this.player && station instanceof SpaceStation) this.stationUI.undock();
+      if (ship === this.player && isDockable(station)) this.stationUI.undock(station);
     });
     this.world.events.on('pickupCollected', () => this.stationUI.refresh());
 
     // Feedback: each repair tick pops a "+N" over the ship.
     this.world.events.on('shipRepaired', ({ ship, amount }) => {
+      if (ship === this.player) this.stationUI.refresh();
       this.world.addEffect(new FloatingText(() => ship.pos, `+${Math.round(amount)}`, '#5effc8'));
     });
 

@@ -27,11 +27,11 @@ export const SHIPS = {
   },
   /** Basic stationary enemy: an anchored gun platform. */
   sentry: {
-    name: 'Station Sentry',
+    name: 'Outlaw Sentry',
     stats: { maxHealth: 3, maxSpeed: 0, acceleration: 0, deceleration: 0, turnRate: 3, magnetRange: 0 },
     radius: 0.45,
     weapons: ['sentryCannon'],
     loot: { matter: [1, 2] },
-    respawnSeconds: 60,
+    respawnSeconds: 120,
   },
 } as const satisfies Record<string, ShipBlueprint>;

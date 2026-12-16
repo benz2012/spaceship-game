@@ -9,11 +9,19 @@ export const PLAYER_SPAWN = { x: 0, y: 0 } as const;
 
 /** After being destroyed the player reappears at spawn, frozen, for this long... */
 export const RESPAWN_FREEZE_SECONDS = 5;
-/** ...with only this much hull; the repair bay gets them back to full. */
+/** ...with only this much hull; the repair outpost gets them back to full. */
 export const RESPAWN_HEALTH = 1;
 
+/** The starting zone's name, used in station descriptions. */
+export const ZONE_NAME = 'Outlaw Territory';
+
 /** Fly into the circle to trade Matter for hull. */
-export const REPAIR_BAY = {
+export const REPAIR_OUTPOST = {
+  id: 'repair-outpost',
+  name: 'Repair Outpost',
+  description:
+    `Kept running by some of the more congenial outlaws of ${ZONE_NAME}. ` +
+    'No papers, no questions: drift inside the ring and the crew patches your hull for Matter, one plate at a time.',
   position: { x: 0, y: 5 },
   radius: 2,
   stats: { matterPerSecond: 1, healthPerMatter: 1 },
@@ -23,7 +31,7 @@ export const REPAIR_BAY = {
 export const SPACE_STATION = {
   id: 'halcyon',
   name: 'Halcyon Station',
-  description: 'Independent waypoint on the edge of sentry space. The yard crews refit any hull that can pay in Matter.',
+  description: `Independent waypoint on the edge of ${ZONE_NAME}. The yard crews refit any hull that can pay in Matter.`,
   position: { x: 20, y: 40 },
   radius: 4,
   /** One-time price to use this station's services (upgrades). */

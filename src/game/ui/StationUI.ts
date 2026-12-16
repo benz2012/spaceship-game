@@ -3,7 +3,9 @@ import { UPGRADES, type UpgradeDefinition } from '../config/upgrades';
 import type { Licenses } from '../progression/Licenses';
 import type { Upgrades } from '../progression/Upgrades';
 import type { Ship } from '../world/Ship';
-import type { SpaceStation } from '../world/SpaceStation';
+import { RepairOutpost } from '../world/RepairOutpost';
+import { SpaceStation } from '../world/SpaceStation';
+import type { DockableStation } from '../world/Station';
 import { costEntries, type Cost } from '../world/Wallet';
 import { SheetDrag } from './SheetDrag';
 import './station-ui.css';
@@ -20,6 +22,9 @@ const HULL_ICON =
 /** Card icon per upgrade id. */
 const UPGRADE_ICONS: Record<string, string> = { thrusters: THRUSTER_ICON, hull: HULL_ICON };
 
+const WRENCH_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 3.3a5 5 0 0 0-6.2 6.4L3.3 15a2.1 2.1 0 0 0 3 3l5.3-5.2a5 5 0 0 0 6.4-6.2l-3 3-2.6-.6-.6-2.6 3-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
 const LICENSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 16.2c.7-1.6 1.8-2.3 3.2-2.3s2.5.7 3.2 2.3M14 10h4M14 13.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
@@ -34,16 +39,16 @@ const price = (cost: Cost): string =>
     .join('');
 
 /**
- * DOM overlay for docking at a space station: a tappable hint at the bottom
- * of the screen while docked, which opens a bottom sheet with station info
- * and its services. Services stay locked until the station's docking
- * license is bought.
+ * DOM overlay for docking at a station: a tappable hint at the bottom of the
+ * screen while docked, which opens a bottom sheet with station info and its
+ * services. A space station's upgrades stay locked until its docking license
+ * is bought; a repair outpost's sheet shows its repair service.
  */
 export class StationUI {
   private readonly hint: HTMLButtonElement;
   private readonly backdrop: HTMLDivElement;
   private readonly sheet: HTMLElement;
-  private station: SpaceStation | null = null;
+  private station: DockableStation | null = null;
   private opened = false;
 
   constructor(
@@ -75,7 +80,7 @@ export class StationUI {
     });
   }
 
-  dock(station: SpaceStation): void {
+  dock(station: DockableStation): void {
     this.station = station;
     this.hint.innerHTML = `
       <span class="hint-text">
@@ -87,7 +92,8 @@ export class StationUI {
     this.hint.classList.add('visible');
   }
 
-  undock(): void {
+  undock(station: DockableStation): void {
+    if (station !== this.station) return;
     this.close();
     this.station = null;
     this.hint.classList.remove('visible');
@@ -124,6 +130,7 @@ export class StationUI {
       this.close();
       return;
     }
+    if (!(station instanceof SpaceStation)) return;
     if (target.closest('button[data-license]')) {
       if (this.licenses.purchase(station.id, station.licenseCost)) this.renderAndFlash('license');
       return;
@@ -143,7 +150,7 @@ export class StationUI {
     const station = this.station;
     if (!station) return;
     const matter = this.player.wallet?.get('matter') ?? 0;
-    const licensed = this.licenses.has(station.id);
+    const licensed = station instanceof SpaceStation && this.licenses.has(station.id);
     this.sheet.innerHTML = `
       <button class="sheet-handle" data-close aria-label="Close"></button>
       <header class="sheet-header">
@@ -158,6 +165,13 @@ export class StationUI {
         </div>
       </header>
       <hr />
+      ${this.renderServices(station, licensed)}`;
+  }
+
+  /** The part below the divider, which depends on what kind of station this is. */
+  private renderServices(station: DockableStation, licensed: boolean): string {
+    if (station instanceof SpaceStation)
+      return `
       <h3 class="sheet-section">Upgrades</h3>
       <ul class="upgrades ${licensed ? '' : 'locked'}">
         ${licensed ? '' : this.renderLicense(station)}
@@ -165,6 +179,33 @@ export class StationUI {
           .map((def) => this.renderUpgrade(def, licensed))
           .join('')}
       </ul>`;
+    if (station instanceof RepairOutpost)
+      return `
+      <h3 class="sheet-section">Services</h3>
+      <ul class="upgrades">${this.renderRepair(station)}</ul>`;
+    return '';
+  }
+
+  private renderRepair(outpost: RepairOutpost): string {
+    const health = this.player.health;
+    const hull = `${Math.ceil(health.current)} / ${Math.round(health.max)}`;
+    const matter = this.player.wallet?.get('matter') ?? 0;
+    const heal = num(outpost.stats.get('healthPerMatter'));
+    let status: string;
+    let state: string;
+    if (health.current >= health.max) [status, state] = ['Hull full', 'idle'];
+    else if (matter < 1) [status, state] = ['No Matter', 'blocked'];
+    else [status, state] = ['Repairing', 'active'];
+    return `
+      <li class="upgrade service" data-card="repair">
+        <div class="upgrade-icon">${WRENCH_ICON}</div>
+        <div class="upgrade-body">
+          <div class="upgrade-title">Hull Repair</div>
+          <div class="upgrade-desc">Automatic while you're inside the ring and damaged: ${MATTER_ICON}1 → ${heal} hull at a time.</div>
+          <div class="upgrade-stat">Hull <b>${hull}</b></div>
+        </div>
+        <span class="service-status ${state}">${status}</span>
+      </li>`;
   }
 
   private renderLicense(station: SpaceStation): string {

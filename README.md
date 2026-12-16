@@ -36,20 +36,22 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 
 - **Matter** (currency): destroyed enemies burst into grey blobs. Fly into
   them, or near them; your ship's magnet pulls them in.
-- **Repair bay** at (0, 5): park inside the green circle to trade Matter for
-  hull at the rate shown on its label. After being destroyed you respawn at
-  (0, 0) with 1 hull, so this is how you heal.
+- The starting zone is **Outlaw Territory**.
+- **Repair Outpost** at (0, 5): park inside the green circle to trade Matter
+  for hull at the rate shown on its label. It's dockable too: the hint opens a
+  sheet with the outpost's info and a live Hull Repair status. After being
+  destroyed you respawn at (0, 0) with 1 hull, so this is how you heal.
 - **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
   at the bottom; tap it to open the station sheet, and swipe the sheet down (or
   tap outside it) to close. Upgrades are locked until you buy the station's
-  one-time Docking License (5 Matter). Hull Plating adds 2 max hull per level
-  and fills it too (8/10 → 10/12). Thrusters takes top speed from 4 back up to 8 u/s in
+  one-time Docking License (5 Matter). Hull Plating adds 1 max hull per level
+  and fills it too (8/10 → 9/11). Thrusters takes top speed from 4 back up to 8 u/s in
   five steps.
-- **Station Sentries** are anchored gun platforms scattered in a ring 10–26.5
-  units out (`ENEMY_FIELD`). Their turrets track you, and their name shows above
-  them when you get close (`name` in `config/ships.ts`).
+- **Outlaw Sentries** are free-floating gun platforms scattered in a ring
+  10–26.5 units out (`ENEMY_FIELD`). Their turrets track you, and their name
+  shows above them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
-  destroyed (60 s for the Station Sentry; set per ship type in `config/ships.ts`).
+  destroyed (120 s for the Outlaw Sentry; set per ship type in `config/ships.ts`).
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).
@@ -90,14 +92,14 @@ src/game/
     Pickup.ts             Collectible floating in space (Matter blobs)
     Wallet.ts             Currency balances (Matter, and future currencies)
     loot.ts               Loot tables and ejecting drops when a ship is destroyed
-    Station.ts            Fixed structures ships interact with by flying into them
-    RepairBay.ts          Station that converts Matter to hull at a stat-driven rate
-    SpaceStation.ts       Dockable station; emits shipDocked / shipUndocked
+    Station.ts            Station interfaces + DockingTracker (emits shipDocked / shipUndocked)
+    RepairOutpost.ts      Dockable station that converts Matter to hull at a stat-driven rate
+    SpaceStation.ts       Dockable station with upgrades behind a docking license
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
-    stations.ts           Station visuals (repair bay, its price label, minimap marker)
+    stations.ts           Station visuals (repair outpost, its price label, minimap marker)
     spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
     Starfield.ts          Parallax background
   progression/

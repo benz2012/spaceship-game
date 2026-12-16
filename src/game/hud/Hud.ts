@@ -7,6 +7,14 @@ import { drawMinimap } from './Minimap';
 import { drawWeaponIndicator } from './WeaponIndicator';
 
 const MARGIN = 10;
+/** Most cells the hull bar is divided into before each cell covers more hull. */
+const MAX_CELLS = 15;
+
+/**
+ * Hull per bar cell: 1 until max hull passes MAX_CELLS (15 → 15 cells), then
+ * 2 (20 → 10 cells), then 3 past 30, and so on.
+ */
+export const hullPerCell = (maxHull: number): number => Math.max(1, Math.ceil(maxHull / MAX_CELLS));
 const PANEL_H = 60;
 const WEAPON_R = 28;
 
@@ -91,9 +99,12 @@ export class Hud {
       ctx.fill();
       ctx.restore();
     }
-    // Cell dividers every 10% for a segmented neon look.
+    // Cell dividers on whole hull points, so cells line up with how the bar
+    // fills: one per hull up to MAX_CELLS, then two per hull, and so on.
+    const max = player.health.max;
+    const perCell = hullPerCell(max);
     ctx.fillStyle = 'rgba(8, 16, 32, 0.6)';
-    for (let i = 1; i < 10; i++) ctx.fillRect(barX + (barW * i) / 10 - 0.5, barY, 1, barH);
+    for (let hp = perCell; hp < max; hp += perCell) ctx.fillRect(barX + (barW * hp) / max - 0.5, barY, 1, barH);
 
     // Bottom row: currency on the left, a small position readout on the right.
     const rowY = y + 47;

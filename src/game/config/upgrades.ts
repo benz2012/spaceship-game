@@ -22,8 +22,8 @@ export interface UpgradeDefinition {
 
 /** Five +0.8 steps take the starting 4 u/s back to 8 u/s. */
 const thrusterStep = { op: 'add', value: 0.8 } as const;
-/** Each level adds 2 max hull (and patches in the same 2; see Upgrades.purchase). */
-const hullStep = { op: 'add', value: 2 } as const;
+/** Each level adds 1 max hull (and fills it; see Upgrades.purchase). Starting-zone scale. */
+const hullStep = { op: 'add', value: 1 } as const;
 
 /** Everything purchasable at stations. Order here is display order. */
 export const UPGRADES = {

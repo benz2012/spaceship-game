@@ -1,34 +1,39 @@
 import { distance, type Vec2 } from '../core/math';
 import { Stats } from '../core/Stats';
 import type { Ship } from './Ship';
-import type { Station } from './Station';
+import { DockingTracker, type DockableStation } from './Station';
 import type { World } from './World';
 
 /** matterPerSecond: transactions per second. healthPerMatter: hull restored per Matter spent. */
-export type RepairBayStatKey = 'matterPerSecond' | 'healthPerMatter';
+export type RepairOutpostStatKey = 'matterPerSecond' | 'healthPerMatter';
 
 /**
  * Converts Matter into hull for any damaged ship with a wallet inside its
  * circle: one Matter at a time, each completing after 1 / matterPerSecond
- * seconds inside.
+ * seconds inside. Also dockable, so the player can open its sheet.
  */
-export class RepairBay implements Station {
-  readonly kind = 'repairBay';
-  readonly stats: Stats<RepairBayStatKey>;
+export class RepairOutpost implements DockableStation {
+  readonly kind = 'repairOutpost';
+  readonly stats: Stats<RepairOutpostStatKey>;
+  private readonly docking = new DockingTracker(this);
   /** Ships being repaired right now (for visuals). */
   readonly servicing = new Set<Ship>();
   /** Per-ship progress toward the next transaction (1 = due). */
   private readonly progress = new Map<Ship, number>();
 
   constructor(
+    readonly id: string,
+    readonly name: string,
+    readonly description: string,
     readonly pos: Vec2,
     readonly radius: number,
-    stats: Readonly<Record<RepairBayStatKey, number>>,
+    stats: Readonly<Record<RepairOutpostStatKey, number>>,
   ) {
     this.stats = new Stats(stats);
   }
 
   update(dt: number, world: World): void {
+    this.docking.update(world);
     this.servicing.clear();
     for (const ship of world.ships) {
       if (!this.canService(ship)) {
