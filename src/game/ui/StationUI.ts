@@ -1,0 +1,159 @@
+import { MINIMAP } from '../config/tuning';
+import { UPGRADES, type UpgradeDefinition } from '../config/upgrades';
+import { costEntries, type Upgrades } from '../progression/Upgrades';
+import type { Ship } from '../world/Ship';
+import type { SpaceStation } from '../world/SpaceStation';
+import './station-ui.css';
+
+const MATTER_ICON =
+  '<svg class="matter-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8c3.2.1 6.6 2 7.4 5.4.8 3.2-.6 7-3.5 8.9-2.7 1.8-6.6 1.9-9.1-.3C2.3 13.9 1.4 10.3 2.6 7.3 3.7 4.2 6.7 1.7 10 1.8Z" fill="#8a8f98" stroke="#5b606a"/><circle cx="7.2" cy="7" r="2.2" fill="#cdd2da" opacity=".55"/></svg>';
+
+const THRUSTER_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 17 14H7L12 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 16.5h6M10 19.5h4M11.2 22h1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+const esc = (s: string): string => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const num = (n: number): string => String(Number(n.toFixed(1)));
+
+/**
+ * DOM overlay for docking at a space station: a tappable hint at the bottom
+ * of the screen while docked, which opens a bottom sheet with station info
+ * and upgrades for sale.
+ */
+export class StationUI {
+  private readonly hint: HTMLButtonElement;
+  private readonly backdrop: HTMLDivElement;
+  private readonly sheet: HTMLElement;
+  private station: SpaceStation | null = null;
+  private opened = false;
+
+  constructor(
+    private readonly player: Ship,
+    private readonly upgrades: Upgrades,
+  ) {
+    // Keep the hint clear of the minimap in the bottom-left corner.
+    document.documentElement.style.setProperty('--minimap-space', `${10 + MINIMAP.radiusPx * 2 + 12}px`);
+
+    this.hint = document.createElement('button');
+    this.hint.className = 'station-hint';
+    this.hint.addEventListener('click', () => this.open());
+
+    this.backdrop = document.createElement('div');
+    this.backdrop.className = 'sheet-backdrop';
+    this.backdrop.addEventListener('click', () => this.close());
+
+    this.sheet = document.createElement('section');
+    this.sheet.className = 'sheet';
+    this.sheet.setAttribute('role', 'dialog');
+    this.sheet.setAttribute('aria-modal', 'true');
+    this.sheet.addEventListener('click', (e) => this.onSheetClick(e));
+
+    document.body.append(this.hint, this.backdrop, this.sheet);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.close();
+    });
+  }
+
+  dock(station: SpaceStation): void {
+    this.station = station;
+    this.hint.innerHTML = `
+      <span class="hint-text">
+        <span class="hint-title">${esc(station.name)}</span>
+        <span class="hint-sub">Docked · tap to open</span>
+      </span>
+      <span class="hint-chevron" aria-hidden="true"></span>`;
+    this.hint.setAttribute('aria-label', `Open ${station.name}`);
+    this.hint.classList.add('visible');
+  }
+
+  undock(): void {
+    this.close();
+    this.station = null;
+    this.hint.classList.remove('visible');
+  }
+
+  open(): void {
+    if (!this.station) return;
+    this.opened = true;
+    this.render();
+    this.sheet.classList.add('open');
+    this.backdrop.classList.add('visible');
+    this.hint.classList.remove('visible');
+  }
+
+  close(): void {
+    if (!this.opened) return;
+    this.opened = false;
+    this.sheet.classList.remove('open');
+    this.backdrop.classList.remove('visible');
+    if (this.station) this.hint.classList.add('visible');
+  }
+
+  /** Re-render if open, e.g. after the balance changed. */
+  refresh(): void {
+    if (this.opened) this.render();
+  }
+
+  private onSheetClick(e: MouseEvent): void {
+    const target = e.target as HTMLElement;
+    if (target.closest('[data-close]')) {
+      this.close();
+      return;
+    }
+    const buy = target.closest<HTMLButtonElement>('button[data-upgrade]');
+    if (!buy) return;
+    const def = (UPGRADES as Record<string, UpgradeDefinition>)[buy.dataset.upgrade!];
+    if (def && this.upgrades.purchase(def)) {
+      this.render();
+      this.sheet.querySelector(`[data-card="${def.id}"]`)?.classList.add('just-bought');
+    }
+  }
+
+  private render(): void {
+    const station = this.station;
+    if (!station) return;
+    const matter = this.player.wallet?.get('matter') ?? 0;
+    this.sheet.innerHTML = `
+      <button class="sheet-handle" data-close aria-label="Close"></button>
+      <header class="sheet-header">
+        <div>
+          <h2>${esc(station.name)}</h2>
+          <p class="sheet-desc">${esc(station.description)}</p>
+          <p class="sheet-coords">${num(station.pos.x)} · ${num(station.pos.y)}</p>
+        </div>
+        <div class="sheet-balance" title="Your Matter">${MATTER_ICON}<span>${matter}</span></div>
+      </header>
+      <hr />
+      <h3 class="sheet-section">Upgrades</h3>
+      <ul class="upgrades">
+        ${Object.values(UPGRADES).map((def) => this.renderUpgrade(def)).join('')}
+      </ul>`;
+  }
+
+  private renderUpgrade(def: UpgradeDefinition): string {
+    const level = this.upgrades.level(def);
+    const max = def.levels.length;
+    const next = this.upgrades.next(def);
+    const { current, next: after } = this.upgrades.preview(def);
+    const pips = def.levels.map((_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
+    const stat =
+      after === null
+        ? `<b>${num(current)}</b> ${esc(def.unit)}`
+        : `${num(current)} → <b>${num(after)}</b> ${esc(def.unit)}`;
+    const button = next
+      ? `<button class="buy" data-upgrade="${def.id}" ${this.upgrades.canAfford(def) ? '' : 'disabled'}>
+           ${costEntries(next).map(([, amount]) => `${MATTER_ICON}<span>${amount}</span>`).join('')}
+         </button>`
+      : `<span class="maxed">MAX</span>`;
+    return `
+      <li class="upgrade" data-card="${def.id}">
+        <div class="upgrade-icon">${THRUSTER_ICON}</div>
+        <div class="upgrade-body">
+          <div class="upgrade-title">${esc(def.name)} <span class="upgrade-level">Lv ${level}/${max}</span></div>
+          <div class="upgrade-desc">${esc(def.description)}</div>
+          <div class="pips">${pips}</div>
+          <div class="upgrade-stat">${stat}</div>
+        </div>
+        ${button}
+      </li>`;
+  }
+}

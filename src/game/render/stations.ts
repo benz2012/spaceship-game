@@ -3,14 +3,17 @@ import { fromHeading, type Vec2 } from '../core/math';
 import { randRange, seededRng, type Rng } from '../core/rng';
 import type { Camera } from '../engine/Camera';
 import type { RepairBay } from '../world/RepairBay';
+import type { SpaceStation } from '../world/SpaceStation';
 import type { Station } from '../world/Station';
 import { drawMatterBlob } from './matter';
+import { drawSpaceStation } from './spaceStation';
 
 const MINT = '94, 255, 200';
 
 /** Draws any station by kind. */
 export const drawStation = (ctx: CanvasRenderingContext2D, station: Station, camera: Camera, time: number): void => {
   if (station.kind === 'repairBay') drawRepairBay(ctx, station as RepairBay, camera, time);
+  else if (station.kind === 'spaceStation') drawSpaceStation(ctx, station as SpaceStation, camera, time);
 };
 
 // --- Repair bay -----------------------------------------------------------
@@ -227,9 +230,20 @@ const drawRepairBayLabel = (ctx: CanvasRenderingContext2D, bay: RepairBay, camer
   ctx.restore();
 };
 
-/** Minimap marker for stations. */
-export const drawStationBlip = (ctx: CanvasRenderingContext2D, x: number, y: number): void => {
-  ctx.strokeStyle = MINIMAP.stationColor;
+/** Minimap marker for stations: small green square for repair bays, larger cyan diamond for space stations. */
+export const drawStationBlip = (ctx: CanvasRenderingContext2D, station: Station, x: number, y: number): void => {
   ctx.lineWidth = 1.5;
+  if (station.kind === 'spaceStation') {
+    ctx.strokeStyle = MINIMAP.spaceStationColor;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 5, y);
+    ctx.lineTo(x, y + 5);
+    ctx.lineTo(x - 5, y);
+    ctx.closePath();
+    ctx.stroke();
+    return;
+  }
+  ctx.strokeStyle = MINIMAP.stationColor;
   ctx.strokeRect(x - 3, y - 3, 6, 6);
 };

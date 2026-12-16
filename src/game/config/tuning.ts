@@ -19,6 +19,14 @@ export const REPAIR_BAY = {
   stats: { matterPerSecond: 1, healthPerMatter: 1 },
 } as const;
 
+/** Dock inside the circle to open the station's sheet (upgrades etc.). */
+export const SPACE_STATION = {
+  name: 'Halcyon Station',
+  description: 'Independent waypoint on the edge of raider space. The yard crews refit any hull that can pay in Matter.',
+  position: { x: 20, y: 40 },
+  radius: 4,
+} as const;
+
 /** Where the first batch of enemies is scattered. */
 export const ENEMY_FIELD = {
   innerRadius: 10,
@@ -85,4 +93,5 @@ export const MINIMAP = {
   hostileColor: '#ff4d6d',
   pickupColor: 'rgba(170, 176, 186, 0.8)',
   stationColor: '#5effc8',
+  spaceStationColor: '#7fd8ff',
 } as const;

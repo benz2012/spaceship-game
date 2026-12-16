@@ -46,10 +46,16 @@ export const drawMinimap = (
   ctx.stroke();
 
   const rim = r - 4;
+  // Stations are landmarks: beyond range they stay pinned to the rim, dimmed.
   for (const station of world.stations) {
-    const o = scale(sub(station.pos, player.pos), pxPerUnit);
-    if (length(o) <= rim) drawStationBlip(ctx, cx + o.x, cy - o.y);
+    let o = scale(sub(station.pos, player.pos), pxPerUnit);
+    const d = length(o);
+    const outside = d > rim - 4;
+    if (outside) o = scale(o, (rim - 4) / d);
+    ctx.globalAlpha = outside ? 0.55 : 1;
+    drawStationBlip(ctx, station, cx + o.x, cy - o.y);
   }
+  ctx.globalAlpha = 1;
 
   // Pickups: tiny dots, only when within range (no rim pinning — too noisy).
   ctx.fillStyle = MINIMAP.pickupColor;

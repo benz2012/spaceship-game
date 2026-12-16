@@ -20,6 +20,8 @@ export interface WorldEvents {
   shipDestroyed: { ship: Ship };
   pickupCollected: { ship: Ship; pickup: Pickup };
   shipRepaired: { ship: Ship; station: Station; amount: number };
+  shipDocked: { ship: Ship; station: Station };
+  shipUndocked: { ship: Ship; station: Station };
 }
 
 /**

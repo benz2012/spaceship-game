@@ -39,6 +39,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 - **Repair bay** at (0, 5): park inside the green circle to trade Matter for
   hull at the rate shown on its label. After being destroyed you respawn at
   (0, 0) with 1 hull, so this is how you heal.
+- **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
+  at the bottom; tap it to open the station sheet and buy upgrades with Matter.
+  The first upgrade, Thrusters, takes top speed from 4 back up to 8 u/s in
+  five steps.
 - **Enemies respawn** where they started, `respawnSeconds` after being
   destroyed (15 s for the basic raider; set per ship type in `config/ships.ts`).
 
@@ -54,7 +58,8 @@ src/style.css             Full-screen canvas, disables scroll/zoom/selection
 src/game/
   Game.ts                 Builds the world, wires systems, applies game rules (respawn)
   config/                 Every tunable number lives here
-    tuning.ts             Unit size, spawn, respawn, repair bay, enemy ring, camera, joystick, HUD, minimap
+    tuning.ts             Unit size, spawn, respawn, stations, enemy ring, camera, joystick, HUD, minimap
+    upgrades.ts           Upgrade catalog: per-level cost and stat modifier
     ships.ts              Ship blueprints: base stats, collision radius, weapons
     weapons.ts            Weapon catalog: damage, range, cooldown, projectile speed/look
   core/                   Game-agnostic building blocks
@@ -82,12 +87,19 @@ src/game/
     loot.ts               Loot tables and ejecting drops when a ship is destroyed
     Station.ts            Fixed structures ships interact with by flying into them
     RepairBay.ts          Station that converts Matter to hull at a stat-driven rate
+    SpaceStation.ts       Dockable station; emits shipDocked / shipUndocked
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
     stations.ts           Station visuals (repair bay, its price label, minimap marker)
+    spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
     Starfield.ts          Parallax background
+  progression/
+    Upgrades.ts           Purchased upgrade levels; buying spends Matter and adds stat modifiers
+  ui/                     HTML overlays (for menus that need scrolling and buttons)
+    StationUI.ts          Docked hint + slide-up station sheet with upgrades
+    station-ui.css        Neon styling to match the canvas HUD
   hud/                    Screen-space UI
     Hud.ts                Layout: status panel, weapon buttons, respawn countdown
     WeaponIndicator.ts    Auto-fire button with reload ring
@@ -114,6 +126,11 @@ player.stats.addModifier('maxHealth', { op: 'add', value: 25, source: 'upgrade:a
 const undo = player.weapons[0].stats.addModifier('cooldown', { op: 'mul', value: 0.8, source: 'consumable:overdrive' });
 undo();
 ```
+
+**Upgrades are data.** Each entry in `config/upgrades.ts` lists its levels,
+each with a Matter cost and a stat modifier (e.g. `{ op: 'add', value: 0.8 }`
+on `maxSpeed`). Buying one adds that modifier to the ship, tagged
+`upgrade:<id>`, so new upgrades are usually a config entry and maybe an icon.
 
 **Systems talk through events.** `World.events` emits `weaponFired`,
 `shipDamaged` and `shipDestroyed`; the player respawn rule in `Game.ts` is

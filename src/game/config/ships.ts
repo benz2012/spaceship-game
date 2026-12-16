@@ -16,7 +16,7 @@ export interface ShipBlueprint {
 /** Base numbers for each ship type. Upgrades apply modifiers on top of these. */
 export const SHIPS = {
   player: {
-    stats: { maxHealth: 10, maxSpeed: 8, acceleration: 4, deceleration: 2, turnRate: 10, magnetRange: 1.5 },
+    stats: { maxHealth: 10, maxSpeed: 4, acceleration: 4, deceleration: 2, turnRate: 10, magnetRange: 1.5 },
     radius: 0.45,
     weapons: ['pulseBlaster'],
     loot: {},
