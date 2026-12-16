@@ -1,4 +1,5 @@
-import { normalize, scale, sub } from '../core/math';
+import { HUD } from '../config/tuning';
+import { clamp, distance, normalize, scale, sub } from '../core/math';
 import type { Camera } from '../engine/Camera';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
@@ -15,7 +16,7 @@ export class WorldRenderer {
 
     for (const station of world.stations) drawStation(ctx, station, cam, world.time);
 
-    if (player.active) this.drawRangeRings(ctx, player);
+    if (player.active) this.drawRangeRings(ctx, world, player);
 
     for (const pickup of world.pickups) {
       const p = cam.toScreen(pickup.pos);
@@ -55,14 +56,22 @@ export class WorldRenderer {
     for (const effect of world.effects) effect.draw(ctx, cam);
   }
 
-  /** Dim dashed circle for each weapon's reach; brighter while locked on. */
-  private drawRangeRings(ctx: CanvasRenderingContext2D, ship: Ship): void {
+  /**
+   * Dashed circle for each weapon's reach. Hidden until an enemy comes
+   * within `rangeRingRevealDistance` of it, fading in as they approach;
+   * bright while locked on.
+   */
+  private drawRangeRings(ctx: CanvasRenderingContext2D, world: World, ship: Ship): void {
     const p = this.camera.toScreen(ship.pos);
+    const reveal = HUD.rangeRingRevealDistance;
     ctx.save();
     ctx.setLineDash([6, 10]);
     ctx.lineWidth = 1.5;
     for (const weapon of ship.weapons) {
-      ctx.strokeStyle = weapon.target ? 'rgba(127, 255, 212, 0.45)' : 'rgba(255, 255, 255, 0.14)';
+      const near = world.nearestHostile(ship, weapon.range + reveal);
+      if (!near) continue;
+      const closeness = clamp(1 - (distance(ship.pos, near.pos) - weapon.range) / reveal, 0, 1);
+      ctx.strokeStyle = weapon.target ? 'rgba(127, 255, 212, 0.45)' : `rgba(255, 255, 255, ${0.22 * closeness})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, weapon.range * this.camera.pxPerUnit, 0, Math.PI * 2);
       ctx.stroke();

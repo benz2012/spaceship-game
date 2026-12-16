@@ -30,7 +30,8 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   outer circle) sets its speed. Lift your finger to let the ship coast to a stop.
 - **Keyboard:** arrow keys or WASD.
 - **Weapons fire automatically** at the nearest enemy inside the dashed range
-  ring, whichever way the ship is facing. The round button bottom-left shows
+  ring, whichever way the ship is facing. The ring only appears as an enemy
+  gets close (within 2 units of range). The round button bottom-left shows
   the reload.
 
 - **Matter** (currency): destroyed enemies burst into grey blobs. Fly into

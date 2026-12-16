@@ -101,7 +101,7 @@ export class Hud {
     ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(127, 216, 255, 0.45)';
+    ctx.fillStyle = 'rgba(127, 216, 255, 0.75)';
     // `|| 0` turns -0 into 0.
     ctx.fillText(`${Math.round(player.pos.x) || 0} · ${Math.round(player.pos.y) || 0}`, barX + barW, rowY);
   }

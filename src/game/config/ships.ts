@@ -14,13 +14,13 @@ export interface ShipBlueprint {
 /** Base numbers for each ship type. Upgrades apply modifiers on top of these. */
 export const SHIPS = {
   player: {
-    stats: { maxHealth: 100, maxSpeed: 8, acceleration: 4, deceleration: 2, turnRate: 10, magnetRange: 1.5 },
+    stats: { maxHealth: 10, maxSpeed: 8, acceleration: 4, deceleration: 2, turnRate: 10, magnetRange: 1.5 },
     radius: 0.45,
     weapons: ['pulseBlaster'],
     loot: {},
   },
   raider: {
-    stats: { maxHealth: 30, maxSpeed: 0, acceleration: 0, deceleration: 0, turnRate: 3, magnetRange: 0 },
+    stats: { maxHealth: 3, maxSpeed: 0, acceleration: 0, deceleration: 0, turnRate: 3, magnetRange: 0 },
     radius: 0.45,
     weapons: ['raiderCannon'],
     loot: { matter: [1, 2] },

@@ -181,15 +181,18 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
   drawRepairBayLabel(ctx, bay, camera, active, time);
 };
 
-/** Price tag just outside the circle: "REPAIR BAY / (blob) 1 → 1 HULL / sec". */
+/**
+ * Price tag just below the circle (players arrive from spawn, to the south):
+ * "REPAIR BAY" then "(blob) 1 → 1 HULL / sec".
+ */
 const drawRepairBayLabel = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Camera, active: boolean, time: number): void => {
   const rate = bay.stats.get('matterPerSecond');
   const heal = rate * bay.stats.get('healthPerMatter');
   const fmt = (n: number): string => String(Number(n.toFixed(2)));
   const text = `${fmt(rate)} → ${fmt(heal)} HULL / sec`;
 
-  const title = camera.toScreen({ x: bay.pos.x, y: bay.pos.y + bay.radius + 1.1 });
-  const line = camera.toScreen({ x: bay.pos.x, y: bay.pos.y + bay.radius + 0.78 });
+  const title = camera.toScreen({ x: bay.pos.x, y: bay.pos.y - bay.radius - 0.75 });
+  const line = camera.toScreen({ x: bay.pos.x, y: bay.pos.y - bay.radius - 1.07 });
 
   ctx.save();
   ctx.textAlign = 'center';

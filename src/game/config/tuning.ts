@@ -56,6 +56,11 @@ export const HUD = {
   panelStroke: 'rgba(127, 216, 255, 0.45)',
   /** Fraction of screen width the top-left status panel takes. */
   panelWidthFraction: 0.75,
+  /**
+   * A weapon's dashed range ring only appears once an enemy is within this
+   * many units beyond its range, fading in as they get closer.
+   */
+  rangeRingRevealDistance: 2,
 } as const;
 
 /** Collectible things floating in space. */
