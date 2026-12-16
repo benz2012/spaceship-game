@@ -1,5 +1,5 @@
 import { CAMERA } from '../config/tuning';
-import { vec, type Vec2 } from '../core/math';
+import { clamp, distance, lerp, vec, type Vec2 } from '../core/math';
 
 /**
  * Maps world units (y up) to screen pixels (y down). `zoom` scales how many
@@ -16,6 +16,8 @@ export class Camera {
   /** Target's offset from the camera, in world units. */
   private lead: Vec2 = vec();
   private leadVel: Vec2 = vec();
+  /** Active scripted move, if any; overrides following until it finishes. */
+  private pan: { from: Vec2; to: Vec2; delay: number; duration: number; t: number } | null = null;
 
   constructor(
     private readonly unitPx: number,
@@ -39,6 +41,10 @@ export class Camera {
    * @param motion target velocity as a fraction of its max speed (length 0..1)
    */
   follow(target: Vec2, motion: Vec2, dt: number): void {
+    if (this.pan) {
+      this.stepPan(dt);
+      return;
+    }
     const maxLead = (Math.min(this.view.width, this.view.height) * CAMERA.maxLeadFraction) / this.pxPerUnit;
     const k = CAMERA.stiffness;
     const c = 2 * Math.sqrt(k) * CAMERA.damping;
@@ -49,10 +55,42 @@ export class Camera {
     this.pos = { x: target.x - this.lead.x, y: target.y - this.lead.y };
   }
 
-  /** Jump straight to a target with no lead (e.g. on respawn). */
+  /**
+   * Glide to `to` after holding still for `delay` seconds, easing in and
+   * out over `duration`. Following resumes, centered, when it arrives.
+   */
+  panTo(to: Vec2, delay: number, duration: number): void {
+    this.pan = { from: { ...this.pos }, to: { ...to }, delay, duration, t: 0 };
+  }
+
+  /** Pan duration that grows with distance, within the configured bounds. */
+  panDurationTo(to: Vec2): number {
+    return clamp(
+      distance(this.pos, to) * CAMERA.respawnPanSecondsPerUnit,
+      CAMERA.respawnPanMin,
+      CAMERA.respawnPanMax,
+    );
+  }
+
+  private stepPan(dt: number): void {
+    const pan = this.pan!;
+    if (pan.delay > 0) {
+      pan.delay -= dt;
+      return;
+    }
+    pan.t = Math.min(1, pan.t + dt / pan.duration);
+    const e = easeInOutCubic(pan.t);
+    this.pos = { x: lerp(pan.from.x, pan.to.x, e), y: lerp(pan.from.y, pan.to.y, e) };
+    if (pan.t >= 1) this.snapTo(pan.to);
+  }
+
+  /** Jump straight to a target with no lead. */
   snapTo(target: Vec2): void {
     this.lead = vec();
     this.leadVel = vec();
     this.pos = { ...target };
+    this.pan = null;
   }
 }
+
+const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);

@@ -29,6 +29,12 @@ export const CAMERA = {
   damping: 0.55,
   /** Background stars move at most this fraction of camera speed (nearest layer). */
   starParallax: 0.8,
+  /** On death: linger on the explosion this long (s) before panning home... */
+  respawnPanDelay: 0.6,
+  /** ...then pan for a time that grows with distance, within these bounds (s). */
+  respawnPanMin: 0.8,
+  respawnPanMax: 2.5,
+  respawnPanSecondsPerUnit: 0.1,
 } as const;
 
 /** Touch joystick: distance (CSS px) from its center at which it's fully deflected. */

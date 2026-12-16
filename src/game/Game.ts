@@ -1,4 +1,4 @@
-import { ENEMY_FIELD, PLAYER_SPAWN, RESPAWN_FREEZE_SECONDS, UNIT_PX } from './config/tuning';
+import { CAMERA, ENEMY_FIELD, PLAYER_SPAWN, RESPAWN_FREEZE_SECONDS, UNIT_PX } from './config/tuning';
 import { seededRng } from './core/rng';
 import { Camera } from './engine/Camera';
 import { Input } from './engine/Input';
@@ -39,7 +39,8 @@ export class Game {
     this.world.events.on('shipDestroyed', ({ ship }) => {
       if (ship !== this.player) return;
       ship.respawn(PLAYER_SPAWN, RESPAWN_FREEZE_SECONDS);
-      this.camera.snapTo(ship.pos);
+      // Linger on the explosion, then glide home so the player sees where they went.
+      this.camera.panTo(PLAYER_SPAWN, CAMERA.respawnPanDelay, this.camera.panDurationTo(PLAYER_SPAWN));
     });
 
     this.loop = new Loop(
