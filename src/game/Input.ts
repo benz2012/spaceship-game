@@ -1,11 +1,12 @@
+import { Joystick } from './Joystick';
 import type { Vec2 } from './math';
 
 /**
- * Unified input: touch / mouse / pen via Pointer Events, plus keyboard for
- * desktop play. `pointer` is the active touch point (CSS px) or null.
+ * Unified input: touch / mouse / pen drive a floating joystick via Pointer
+ * Events; arrow keys / WASD work as a desktop fallback.
  */
 export class Input {
-  pointer: Vec2 | null = null;
+  readonly joystick = new Joystick();
   private activePointerId: number | null = null;
   private keys = new Set<string>();
 
@@ -14,17 +15,17 @@ export class Input {
       if (this.activePointerId !== null) return;
       this.activePointerId = e.pointerId;
       target.setPointerCapture(e.pointerId);
-      this.pointer = { x: e.clientX, y: e.clientY };
+      this.joystick.press(e.clientX, e.clientY);
       e.preventDefault();
     });
     target.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.activePointerId) return;
-      this.pointer = { x: e.clientX, y: e.clientY };
+      this.joystick.move(e.clientX, e.clientY);
     });
     const release = (e: PointerEvent): void => {
       if (e.pointerId !== this.activePointerId) return;
       this.activePointerId = null;
-      this.pointer = null;
+      this.joystick.release();
     };
     target.addEventListener('pointerup', release);
     target.addEventListener('pointercancel', release);
@@ -35,13 +36,19 @@ export class Input {
     window.addEventListener('blur', () => this.keys.clear());
   }
 
-  /** Keyboard direction in the range [-1, 1] on each axis. */
-  keyAxis(): Vec2 {
+  /**
+   * Desired movement: each axis in [-1, 1], length at most 1. Comes from the
+   * joystick while it's held, otherwise from the keyboard.
+   */
+  axis(): Vec2 {
+    if (this.joystick.active) return this.joystick.vector;
     const k = this.keys;
     const x =
       (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0);
     const y =
       (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0) - (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0);
-    return { x, y };
+    // Keep diagonals from being faster than straight lines.
+    const len = Math.hypot(x, y) || 1;
+    return { x: x / len, y: y / len };
   }
 }

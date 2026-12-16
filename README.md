@@ -25,7 +25,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 
 ## Controls
 
-- **Touch:** press and drag — the ship flies to just above your finger.
+- **Touch:** press anywhere to place a virtual joystick there, then drag. The
+  direction you drag steers the ship; how far you drag (up to the edge of the
+  outer circle) sets its speed. Lift your finger to let the ship coast to a stop.
 - **Keyboard:** arrow keys or WASD.
 
 ## Project layout
@@ -39,6 +41,7 @@ src/game/
   Loop.ts             Fixed-timestep (60 Hz) loop on requestAnimationFrame
   Screen.ts           Canvas sizing + devicePixelRatio scaling
   Input.ts            Pointer (touch/mouse/pen) + keyboard input
+  Joystick.ts         Floating virtual joystick: math + drawing
   Ship.ts             Player ship: movement + drawing
   Starfield.ts        Parallax scrolling stars
   math.ts             Small vector/math helpers

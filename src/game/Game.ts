@@ -30,7 +30,7 @@ export class Game {
   private update(dt: number): void {
     const { width, height } = this.screen;
     this.stars.update(dt, 120, width, height);
-    this.ship.update(dt, this.input.pointer, this.input.keyAxis(), this.screen);
+    this.ship.update(dt, this.input.axis(), this.screen);
   }
 
   private render(): void {
@@ -40,12 +40,13 @@ export class Game {
 
     this.stars.render(ctx);
     this.ship.render(ctx);
+    this.input.joystick.render(ctx);
 
-    if (!this.input.pointer) {
+    if (!this.input.joystick.active) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.font = '16px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Touch and drag to fly', width / 2, height - 32);
+      ctx.fillText('Touch anywhere and drag to fly', width / 2, height - 32);
     }
   }
 }
