@@ -64,9 +64,6 @@ whose files are copied alongside the HTML instead of inlined.
 The production build in `dist/` is a plain static site (one HTML file plus
 hashed JS/CSS) with relative paths, so it can be hosted anywhere.
 
-`.github/workflows/deploy.yml` builds every push and PR, and deploys `main` to
-GitHub Pages. Each run also attaches the single-file build as a downloadable
-`spaceship-game-single-file` artifact on the run's summary page.
-
-One-time setup: in the repository's **Settings → Pages**, set **Source** to
-**GitHub Actions**.
+`.github/workflows/ci.yml` type-checks and builds every push and PR, and
+attaches the single-file build as a downloadable `spaceship-game-single-file`
+artifact on the run's summary page.

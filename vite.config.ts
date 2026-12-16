@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   return {
     // Relative base so the built game works from any static host path
-    // (e.g. GitHub Pages at /spaceship-game/).
+    // (e.g. a sub-folder like /spaceship-game/).
     base: './',
     plugins: single ? [viteSingleFile()] : [],
     build: {
