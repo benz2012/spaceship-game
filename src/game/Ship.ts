@@ -16,20 +16,12 @@ export class Ship {
   }
 
   /**
-   * @param target point to fly toward (touch), or null
-   * @param axis keyboard direction, used when there is no touch target
+   * @param axis desired direction and strength, each axis in [-1, 1]
+   *             (from the joystick or keyboard)
    */
-  update(dt: number, target: Vec2 | null, axis: Vec2, bounds: { width: number; height: number }): void {
+  update(dt: number, axis: Vec2, bounds: { width: number; height: number }): void {
     this.time += dt;
-    let desired: Vec2;
-    if (target) {
-      // Fly toward a point slightly above the finger so the ship stays visible.
-      const dx = target.x - this.pos.x;
-      const dy = target.y - this.size * 2.5 - this.pos.y;
-      desired = { x: clamp(dx * 8, -this.maxSpeed, this.maxSpeed), y: clamp(dy * 8, -this.maxSpeed, this.maxSpeed) };
-    } else {
-      desired = { x: axis.x * this.maxSpeed, y: axis.y * this.maxSpeed };
-    }
+    const desired = { x: axis.x * this.maxSpeed, y: axis.y * this.maxSpeed };
 
     const t = 1 - Math.exp(-this.accel * dt);
     this.vel.x = lerp(this.vel.x, desired.x, t);
