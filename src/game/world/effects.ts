@@ -8,13 +8,17 @@ export interface Effect {
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void;
 }
 
-/** Text that floats up from a world position and fades, e.g. "+1". */
+/**
+ * Text that floats up and fades, e.g. "+1". It rises from `anchor`, which is
+ * read every frame, so a popup over a moving ship travels with it.
+ */
 export class FloatingText implements Effect {
-  private age = 0;
+  /** Seconds since shown (or since last refreshed). */
+  age = 0;
 
   constructor(
-    private readonly pos: Vec2,
-    private readonly text: string,
+    private readonly anchor: () => Vec2,
+    private text: string,
     private readonly color: string,
     private readonly duration = 0.9,
   ) {}
@@ -23,13 +27,20 @@ export class FloatingText implements Effect {
     return this.age < this.duration;
   }
 
+  /** Swap the text and pop it back up, e.g. to merge quick gains into one "+N". */
+  refresh(text: string): void {
+    this.text = text;
+    this.age = Math.min(this.age, 0.1);
+  }
+
   update(dt: number): void {
     this.age += dt;
   }
 
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
     const t = this.age / this.duration;
-    const p = camera.toScreen({ x: this.pos.x, y: this.pos.y + 0.9 + t * 0.8 });
+    const at = this.anchor();
+    const p = camera.toScreen({ x: at.x, y: at.y + 0.9 + t * 0.8 });
     ctx.save();
     ctx.globalAlpha = 1 - t * t;
     ctx.fillStyle = this.color;

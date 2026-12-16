@@ -9,8 +9,8 @@ export type RepairBayStatKey = 'matterPerSecond' | 'healthPerMatter';
 
 /**
  * Converts Matter into hull for any damaged ship with a wallet inside its
- * circle: one Matter at a time, at `matterPerSecond`. The first unit goes
- * through the moment you arrive so it's obvious the bay is working.
+ * circle: one Matter at a time, each completing after 1 / matterPerSecond
+ * seconds inside.
  */
 export class RepairBay implements Station {
   readonly kind = 'repairBay';
@@ -36,7 +36,9 @@ export class RepairBay implements Station {
         continue;
       }
       this.servicing.add(ship);
-      let due = (this.progress.get(ship) ?? 1) + dt * this.stats.get('matterPerSecond');
+      // Each unit converts at the END of its interval, so arriving starts a
+      // visible countdown rather than an instant, easy-to-miss transaction.
+      let due = (this.progress.get(ship) ?? 0) + dt * this.stats.get('matterPerSecond');
       while (due >= 1 && this.canService(ship)) {
         due -= 1;
         ship.wallet!.trySpend('matter', 1);
@@ -46,6 +48,11 @@ export class RepairBay implements Station {
       }
       this.progress.set(ship, Math.min(due, 1));
     }
+  }
+
+  /** 0..1 progress toward a ship's next conversion (for the progress ring). */
+  progressOf(ship: Ship): number {
+    return this.progress.get(ship) ?? 0;
   }
 
   private canService(ship: Ship): boolean {

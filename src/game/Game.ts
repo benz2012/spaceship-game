@@ -34,6 +34,7 @@ export class Game {
   private readonly worldRenderer: WorldRenderer;
   private readonly hud: Hud;
   private readonly loop: Loop;
+  private matterPopup: { text: FloatingText; total: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.screen = new Screen(canvas);
@@ -49,7 +50,22 @@ export class Game {
 
     // Feedback: each repair tick pops a "+N" over the ship.
     this.world.events.on('shipRepaired', ({ ship, amount }) => {
-      this.world.addEffect(new FloatingText(ship.pos, `+${Math.round(amount)}`, '#5effc8'));
+      this.world.addEffect(new FloatingText(() => ship.pos, `+${Math.round(amount)}`, '#5effc8'));
+    });
+
+    // Feedback: collecting Matter pops a grey "+N"; pickups in quick
+    // succession add into the same popup instead of stacking.
+    this.world.events.on('pickupCollected', ({ ship, pickup }) => {
+      if (ship !== this.player) return;
+      const popup = this.matterPopup;
+      if (popup && popup.text.alive && popup.text.age < 0.4) {
+        popup.total += pickup.amount;
+        popup.text.refresh(`+${popup.total}`);
+        return;
+      }
+      const text = new FloatingText(() => ship.pos, `+${pickup.amount}`, '#c3c8d0');
+      this.matterPopup = { text, total: pickup.amount };
+      this.world.addEffect(text);
     });
 
     // Rule: destroyed ships burst into their loot.

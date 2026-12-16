@@ -170,6 +170,21 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
     }
   }
 
+  // Progress toward the next conversion, as a ring filling around the ship.
+  for (const ship of bay.servicing) {
+    const s = camera.toScreen(ship.pos);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(${MINT}, 0.18)`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, (ship.radius + 0.3) * ppu, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgb(${MINT})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, (ship.radius + 0.3) * ppu, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * bay.progressOf(ship));
+    ctx.stroke();
+  }
+
   // Little drones circling the bay
   ctx.fillStyle = '#ffd166';
   for (const bot of layout.bots) {
