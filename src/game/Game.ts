@@ -14,6 +14,7 @@ import { Input } from './engine/Input';
 import { Loop } from './engine/Loop';
 import { Screen } from './engine/Screen';
 import { Hud } from './hud/Hud';
+import { Licenses } from './progression/Licenses';
 import { Upgrades } from './progression/Upgrades';
 import { Starfield } from './render/Starfield';
 import { WorldRenderer } from './render/WorldRenderer';
@@ -40,6 +41,7 @@ export class Game {
   private readonly loop: Loop;
   private matterPopup: { text: FloatingText; total: number } | null = null;
   readonly upgrades: Upgrades;
+  readonly licenses: Licenses;
   private readonly stationUI: StationUI;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -54,12 +56,20 @@ export class Game {
     for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createRaider(position));
     this.world.addStation(new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats));
     this.world.addStation(
-      new SpaceStation(SPACE_STATION.name, SPACE_STATION.description, SPACE_STATION.position, SPACE_STATION.radius),
+      new SpaceStation(
+        SPACE_STATION.id,
+        SPACE_STATION.name,
+        SPACE_STATION.description,
+        SPACE_STATION.position,
+        SPACE_STATION.radius,
+        SPACE_STATION.licenseCost,
+      ),
     );
 
     // Docking at a space station offers its sheet (station info + upgrades).
     this.upgrades = new Upgrades(this.player);
-    this.stationUI = new StationUI(this.player, this.upgrades);
+    this.licenses = new Licenses(this.player.wallet!);
+    this.stationUI = new StationUI(this.player, this.upgrades, this.licenses);
     this.world.events.on('shipDocked', ({ ship, station }) => {
       if (ship === this.player && station instanceof SpaceStation) this.stationUI.dock(station);
     });

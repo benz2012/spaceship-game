@@ -1,6 +1,5 @@
 import type { UpgradeDefinition, UpgradeLevel } from '../config/upgrades';
 import type { Ship } from '../world/Ship';
-import type { Currency } from '../world/Wallet';
 
 /**
  * The player's purchased upgrade levels. Buying a level spends from the
@@ -23,15 +22,12 @@ export class Upgrades {
 
   canAfford(def: UpgradeDefinition): boolean {
     const next = this.next(def);
-    const wallet = this.ship.wallet;
-    if (!next || !wallet) return false;
-    return costEntries(next).every(([currency, amount]) => wallet.get(currency) >= amount);
+    return !!next && !!this.ship.wallet?.canAfford(next.cost);
   }
 
   purchase(def: UpgradeDefinition): boolean {
     const next = this.next(def);
-    if (!next || !this.canAfford(def)) return false;
-    for (const [currency, amount] of costEntries(next)) this.ship.wallet!.trySpend(currency, amount);
+    if (!next || !this.ship.wallet?.tryPay(next.cost)) return false;
     this.ship.stats.addModifier(def.target.stat, { ...next.modifier, source: `upgrade:${def.id}` });
     this.levels.set(def.id, this.level(def) + 1);
     return true;
@@ -49,6 +45,3 @@ export class Upgrades {
     return { current, next: after };
   }
 }
-
-export const costEntries = (level: UpgradeLevel): [Currency, number][] =>
-  Object.entries(level.cost) as [Currency, number][];

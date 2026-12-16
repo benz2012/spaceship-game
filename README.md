@@ -40,8 +40,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   hull at the rate shown on its label. After being destroyed you respawn at
   (0, 0) with 1 hull, so this is how you heal.
 - **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
-  at the bottom; tap it to open the station sheet and buy upgrades with Matter.
-  The first upgrade, Thrusters, takes top speed from 4 back up to 8 u/s in
+  at the bottom; tap it to open the station sheet, and swipe the sheet down (or
+  tap outside it) to close. Upgrades are locked until you buy the station's
+  one-time Docking License (5 Matter). The first upgrade, Thrusters, takes top speed from 4 back up to 8 u/s in
   five steps.
 - **Enemies respawn** where they started, `respawnSeconds` after being
   destroyed (15 s for the basic raider; set per ship type in `config/ships.ts`).
@@ -97,8 +98,10 @@ src/game/
     Starfield.ts          Parallax background
   progression/
     Upgrades.ts           Purchased upgrade levels; buying spends Matter and adds stat modifiers
+    Licenses.ts           Station docking licenses bought with Matter (gate each station's upgrades)
   ui/                     HTML overlays (for menus that need scrolling and buttons)
-    StationUI.ts          Docked hint + slide-up station sheet with upgrades
+    StationUI.ts          Docked hint + slide-up station sheet with license and upgrades
+    SheetDrag.ts          Swipe-down-to-close gesture for the sheet (touch and mouse)
     station-ui.css        Neon styling to match the canvas HUD
   hud/                    Screen-space UI
     Hud.ts                Layout: status panel, weapon buttons, respawn countdown

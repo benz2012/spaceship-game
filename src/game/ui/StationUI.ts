@@ -1,8 +1,11 @@
 import { MINIMAP } from '../config/tuning';
 import { UPGRADES, type UpgradeDefinition } from '../config/upgrades';
-import { costEntries, type Upgrades } from '../progression/Upgrades';
+import type { Licenses } from '../progression/Licenses';
+import type { Upgrades } from '../progression/Upgrades';
 import type { Ship } from '../world/Ship';
 import type { SpaceStation } from '../world/SpaceStation';
+import { costEntries, type Cost } from '../world/Wallet';
+import { SheetDrag } from './SheetDrag';
 import './station-ui.css';
 
 const MATTER_ICON =
@@ -11,13 +14,24 @@ const MATTER_ICON =
 const THRUSTER_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 17 14H7L12 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 16.5h6M10 19.5h4M11.2 22h1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const LICENSE_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 16.2c.7-1.6 1.8-2.3 3.2-2.3s2.5.7 3.2 2.3M14 10h4M14 13.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+const LOCK_ICON =
+  '<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+
 const esc = (s: string): string => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const num = (n: number): string => String(Number(n.toFixed(1)));
+const price = (cost: Cost): string =>
+  costEntries(cost)
+    .map(([, amount]) => `${MATTER_ICON}<span>${amount}</span>`)
+    .join('');
 
 /**
  * DOM overlay for docking at a space station: a tappable hint at the bottom
  * of the screen while docked, which opens a bottom sheet with station info
- * and upgrades for sale.
+ * and its services. Services stay locked until the station's docking
+ * license is bought.
  */
 export class StationUI {
   private readonly hint: HTMLButtonElement;
@@ -29,6 +43,7 @@ export class StationUI {
   constructor(
     private readonly player: Ship,
     private readonly upgrades: Upgrades,
+    private readonly licenses: Licenses,
   ) {
     // Keep the hint clear of the minimap in the bottom-left corner.
     document.documentElement.style.setProperty('--minimap-space', `${10 + MINIMAP.radiusPx * 2 + 12}px`);
@@ -46,6 +61,7 @@ export class StationUI {
     this.sheet.setAttribute('role', 'dialog');
     this.sheet.setAttribute('aria-modal', 'true');
     this.sheet.addEventListener('click', (e) => this.onSheetClick(e));
+    new SheetDrag(this.sheet, this.backdrop, () => this.close());
 
     document.body.append(this.hint, this.backdrop, this.sheet);
     window.addEventListener('keydown', (e) => {
@@ -75,6 +91,7 @@ export class StationUI {
     if (!this.station) return;
     this.opened = true;
     this.render();
+    this.sheet.scrollTop = 0;
     this.sheet.classList.add('open');
     this.backdrop.classList.add('visible');
     this.hint.classList.remove('visible');
@@ -94,42 +111,70 @@ export class StationUI {
   }
 
   private onSheetClick(e: MouseEvent): void {
+    const station = this.station;
     const target = e.target as HTMLElement;
+    if (!station) return;
     if (target.closest('[data-close]')) {
       this.close();
       return;
     }
-    const buy = target.closest<HTMLButtonElement>('button[data-upgrade]');
-    if (!buy) return;
-    const def = (UPGRADES as Record<string, UpgradeDefinition>)[buy.dataset.upgrade!];
-    if (def && this.upgrades.purchase(def)) {
-      this.render();
-      this.sheet.querySelector(`[data-card="${def.id}"]`)?.classList.add('just-bought');
+    if (target.closest('button[data-license]')) {
+      if (this.licenses.purchase(station.id, station.licenseCost)) this.renderAndFlash('license');
+      return;
     }
+    const buy = target.closest<HTMLButtonElement>('button[data-upgrade]');
+    if (!buy || !this.licenses.has(station.id)) return;
+    const def = (UPGRADES as Record<string, UpgradeDefinition>)[buy.dataset.upgrade!];
+    if (def && this.upgrades.purchase(def)) this.renderAndFlash(def.id);
+  }
+
+  private renderAndFlash(cardId: string): void {
+    this.render();
+    this.sheet.querySelector(`[data-card="${cardId}"]`)?.classList.add('just-bought');
   }
 
   private render(): void {
     const station = this.station;
     if (!station) return;
     const matter = this.player.wallet?.get('matter') ?? 0;
+    const licensed = this.licenses.has(station.id);
     this.sheet.innerHTML = `
       <button class="sheet-handle" data-close aria-label="Close"></button>
       <header class="sheet-header">
         <div>
-          <h2>${esc(station.name)}</h2>
+          <h2>${esc(station.name)}${licensed ? '<span class="licensed-badge">Licensed</span>' : ''}</h2>
           <p class="sheet-desc">${esc(station.description)}</p>
           <p class="sheet-coords">${num(station.pos.x)} · ${num(station.pos.y)}</p>
         </div>
-        <div class="sheet-balance" title="Your Matter">${MATTER_ICON}<span>${matter}</span></div>
+        <div class="sheet-balance" aria-label="Your Matter: ${matter}">
+          <span class="balance-label">Your Matter</span>
+          <span class="balance-amount">${MATTER_ICON}${matter}</span>
+        </div>
       </header>
       <hr />
       <h3 class="sheet-section">Upgrades</h3>
-      <ul class="upgrades">
-        ${Object.values(UPGRADES).map((def) => this.renderUpgrade(def)).join('')}
+      <ul class="upgrades ${licensed ? '' : 'locked'}">
+        ${licensed ? '' : this.renderLicense(station)}
+        ${Object.values(UPGRADES)
+          .map((def) => this.renderUpgrade(def, licensed))
+          .join('')}
       </ul>`;
   }
 
-  private renderUpgrade(def: UpgradeDefinition): string {
+  private renderLicense(station: SpaceStation): string {
+    const affordable = this.licenses.canAfford(station.licenseCost);
+    return `
+      <li class="upgrade license" data-card="license">
+        <div class="upgrade-icon">${LICENSE_ICON}</div>
+        <div class="upgrade-body">
+          <div class="upgrade-title">Docking License</div>
+          <div class="upgrade-desc">Required to buy upgrades at ${esc(station.name)}. One-time fee.</div>
+        </div>
+        <button class="buy" data-license ${affordable ? '' : 'disabled'}>${price(station.licenseCost)}</button>
+      </li>`;
+  }
+
+  private renderUpgrade(def: UpgradeDefinition, licensed: boolean): string {
     const level = this.upgrades.level(def);
     const max = def.levels.length;
     const next = this.upgrades.next(def);
@@ -139,13 +184,13 @@ export class StationUI {
       after === null
         ? `<b>${num(current)}</b> ${esc(def.unit)}`
         : `${num(current)} → <b>${num(after)}</b> ${esc(def.unit)}`;
-    const button = next
-      ? `<button class="buy" data-upgrade="${def.id}" ${this.upgrades.canAfford(def) ? '' : 'disabled'}>
-           ${costEntries(next).map(([, amount]) => `${MATTER_ICON}<span>${amount}</span>`).join('')}
-         </button>`
-      : `<span class="maxed">MAX</span>`;
+    let action: string;
+    if (!next) action = `<span class="maxed">MAX</span>`;
+    else if (!licensed) action = `<span class="locked-action" title="Requires docking license">${LOCK_ICON}</span>`;
+    else
+      action = `<button class="buy" data-upgrade="${def.id}" ${this.upgrades.canAfford(def) ? '' : 'disabled'}>${price(next.cost)}</button>`;
     return `
-      <li class="upgrade" data-card="${def.id}">
+      <li class="upgrade ${licensed ? '' : 'is-locked'}" data-card="${def.id}">
         <div class="upgrade-icon">${THRUSTER_ICON}</div>
         <div class="upgrade-body">
           <div class="upgrade-title">${esc(def.name)} <span class="upgrade-level">Lv ${level}/${max}</span></div>
@@ -153,7 +198,7 @@ export class StationUI {
           <div class="pips">${pips}</div>
           <div class="upgrade-stat">${stat}</div>
         </div>
-        ${button}
+        ${action}
       </li>`;
   }
 }

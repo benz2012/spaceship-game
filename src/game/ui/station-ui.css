@@ -113,6 +113,9 @@
 .sheet.open {
   transform: none;
 }
+.sheet.dragging {
+  transition: none;
+}
 
 .sheet-handle {
   display: block;
@@ -155,15 +158,41 @@
   font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
   color: rgba(var(--ui-accent-rgb), 0.75);
 }
+/* The player's balance: a plain readout, deliberately not button-like. */
 .sheet-balance {
   flex: none;
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 4px;
+}
+.balance-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.balance-amount {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid rgba(var(--ui-accent-rgb), 0.35);
-  border-radius: 999px;
+  gap: 5px;
+  font-size: 18px;
   font-weight: 700;
+  color: #d6dbe2;
+}
+
+.licensed-badge {
+  margin-left: 8px;
+  padding: 2px 6px;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: rgba(94, 255, 200, 0.15);
+  color: var(--ui-mint);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
 }
 
 .sheet hr {
@@ -201,6 +230,28 @@
   border: 1px solid rgba(var(--ui-accent-rgb), 0.25);
   border-radius: 14px;
   background: rgba(var(--ui-accent-rgb), 0.05);
+}
+.upgrade.license {
+  border: 1px dashed rgba(255, 209, 102, 0.6);
+  background: rgba(255, 209, 102, 0.06);
+}
+.upgrade.license .upgrade-icon {
+  color: #ffd166;
+  background: rgba(255, 209, 102, 0.12);
+}
+.upgrade.is-locked {
+  opacity: 0.45;
+}
+.locked-action {
+  flex: none;
+  min-width: 64px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.7);
+}
+.lock-icon {
+  width: 20px;
+  height: 20px;
 }
 .upgrade.just-bought {
   animation: bought 0.5s ease-out;

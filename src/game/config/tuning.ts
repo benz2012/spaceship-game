@@ -21,10 +21,13 @@ export const REPAIR_BAY = {
 
 /** Dock inside the circle to open the station's sheet (upgrades etc.). */
 export const SPACE_STATION = {
+  id: 'halcyon',
   name: 'Halcyon Station',
   description: 'Independent waypoint on the edge of raider space. The yard crews refit any hull that can pay in Matter.',
   position: { x: 20, y: 40 },
   radius: 4,
+  /** One-time price to use this station's services (upgrades). */
+  licenseCost: { matter: 5 },
 } as const;
 
 /** Where the first batch of enemies is scattered. */

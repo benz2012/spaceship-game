@@ -1,5 +1,6 @@
 import { distance, type Vec2 } from '../core/math';
 import type { Ship } from './Ship';
+import type { Cost } from './Wallet';
 import type { Station } from './Station';
 import type { World } from './World';
 
@@ -14,10 +15,14 @@ export class SpaceStation implements Station {
   readonly docked = new Set<Ship>();
 
   constructor(
+    /** Stable key for things tied to this station, e.g. docking licenses. */
+    readonly id: string,
     readonly name: string,
     readonly description: string,
     readonly pos: Vec2,
     readonly radius: number,
+    /** Price of the docking license that unlocks this station's services. */
+    readonly licenseCost: Cost,
   ) {}
 
   update(_dt: number, world: World): void {

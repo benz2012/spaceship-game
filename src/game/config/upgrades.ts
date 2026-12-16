@@ -1,10 +1,10 @@
 import type { StatModifier } from '../core/Stats';
 import type { ShipStatKey } from '../world/Ship';
-import type { Currency } from '../world/Wallet';
+import type { Cost } from '../world/Wallet';
 
 /** What one purchased level costs and changes. */
 export interface UpgradeLevel {
-  readonly cost: Readonly<Partial<Record<Currency, number>>>;
+  readonly cost: Cost;
   /** Applied on top of everything else; `source` is filled in automatically. */
   readonly modifier: Omit<StatModifier, 'source'>;
 }
