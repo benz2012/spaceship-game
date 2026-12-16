@@ -198,13 +198,13 @@ const drawRepairBay = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Ca
 
 /**
  * Price tag just below the circle (players arrive from spawn, to the south):
- * "REPAIR BAY" then "(blob) 1 → 1 HULL / sec".
+ * "REPAIR BAY" then "(blob) 1 → 1 HULL": the exchange rate. How fast it
+ * converts is left for the player to discover.
  */
 const drawRepairBayLabel = (ctx: CanvasRenderingContext2D, bay: RepairBay, camera: Camera, active: boolean, time: number): void => {
-  const rate = bay.stats.get('matterPerSecond');
-  const heal = rate * bay.stats.get('healthPerMatter');
+  const heal = bay.stats.get('healthPerMatter');
   const fmt = (n: number): string => String(Number(n.toFixed(2)));
-  const text = `${fmt(rate)} → ${fmt(heal)} HULL / sec`;
+  const text = `1 → ${fmt(heal)} HULL`;
 
   const title = camera.toScreen({ x: bay.pos.x, y: bay.pos.y - bay.radius - 0.75 });
   const line = camera.toScreen({ x: bay.pos.x, y: bay.pos.y - bay.radius - 1.07 });
