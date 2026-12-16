@@ -17,8 +17,6 @@ export const REPAIR_BAY = {
   position: { x: 0, y: 5 },
   radius: 2,
   stats: { matterPerSecond: 1, healthPerMatter: 1 },
-  /** Ships inside coast to a stop this many times faster, so it's easy to park. */
-  decelerationMultiplier: 4,
 } as const;
 
 /** Where the first batch of enemies is scattered. */

@@ -45,9 +45,7 @@ export class Game {
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
     for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createRaider(position));
-    this.world.addStation(
-      new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats, REPAIR_BAY.decelerationMultiplier),
-    );
+    this.world.addStation(new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats));
 
     // Feedback: each repair tick pops a "+N" over the ship.
     this.world.events.on('shipRepaired', ({ ship, amount }) => {
