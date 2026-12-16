@@ -94,7 +94,7 @@ export class Hud {
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(127, 216, 255, 0.75)';
     // `|| 0` turns -0 into 0.
-    ctx.fillText(`X ${Math.round(player.pos.x) || 0}   Y ${Math.round(player.pos.y) || 0}`, barX, y + 49);
+    ctx.fillText(`${Math.round(player.pos.x) || 0} · ${Math.round(player.pos.y) || 0}`, barX, y + 49);
   }
 
   private drawRespawnCountdown(ctx: CanvasRenderingContext2D, player: Ship, cx: number, cy: number): void {
