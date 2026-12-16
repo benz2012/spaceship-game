@@ -20,7 +20,6 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 | ------------------- | ------------------------------------------------ |
 | `npm run dev`       | Start the dev server (LAN-accessible)            |
 | `npm run build`     | Type-check, then bundle to `dist/`               |
-| `npm run build:single` | Type-check, then bundle to one self-contained `dist-single/index.html` |
 | `npm run preview`   | Serve the production build locally               |
 | `npm run typecheck` | Type-check only                                  |
 
@@ -49,21 +48,14 @@ All game code draws in CSS pixels; `Screen` handles the high-DPI scaling.
 `update(dt)` always receives a fixed `dt` of 1/60 s, so movement is the same
 on 60 Hz and 120 Hz phones.
 
-## Single-file build
-
-`npm run build:single` inlines all JS, CSS and the icon into one
-`dist-single/index.html` (~7 kB). You can double-click it to play from disk
-(`file://`), email it, or drop it into any host — nothing else is needed.
-
-Keep it single-file friendly: put small assets (images, sounds) in `src/` and
-`import` them so Vite can inline them, rather than using a `public/` folder,
-whose files are copied alongside the HTML instead of inlined.
-
 ## Releasing
 
 The production build in `dist/` is a plain static site (one HTML file plus
 hashed JS/CSS) with relative paths, so it can be hosted anywhere.
 
-`.github/workflows/ci.yml` type-checks and builds every push and PR, and
-attaches the single-file build as a downloadable `spaceship-game-single-file`
-artifact on the run's summary page.
+`.github/workflows/deploy.yml` type-checks and builds every push and PR, and
+deploys `main` to GitHub Pages:
+
+**https://benz2012.github.io/spaceship-game/**
+
+To release, merge to `main`. The deploy takes about a minute.
