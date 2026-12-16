@@ -1,3 +1,4 @@
+import { JOYSTICK_RADIUS } from '../config/tuning';
 import type { Vec2 } from '../core/math';
 
 /**
@@ -7,7 +8,7 @@ import type { Vec2 } from '../core/math';
  */
 export class Joystick {
   /** Distance (CSS px) from center at which the stick is fully deflected. */
-  readonly radius = 64;
+  readonly radius = JOYSTICK_RADIUS;
   /** Inner fraction of the radius that reads as zero, so a resting thumb doesn't drift. */
   private readonly deadZone = 0.12;
 

@@ -33,6 +33,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   ring, whichever way the ship is facing. The round button bottom-left shows
   the reload.
 
+HUD: status panel top-left (pilot, hull, position), weapon buttons top-right,
+minimap bottom-left (bottom-right is left free for a right-handed thumb).
+
 ## How the game is put together
 
 ```
@@ -42,7 +45,7 @@ src/style.css             Full-screen canvas, disables scroll/zoom/selection
 src/game/
   Game.ts                 Builds the world, wires systems, applies game rules (respawn)
   config/                 Every tunable number lives here
-    tuning.ts             Unit size, spawn, respawn freeze, enemy ring, camera feel
+    tuning.ts             Unit size, spawn, respawn, enemy ring, camera, joystick, HUD, minimap
     ships.ts              Ship blueprints: base stats, collision radius, weapons
     weapons.ts            Weapon catalog: damage, range, cooldown, projectile speed/look
   core/                   Game-agnostic building blocks
@@ -68,7 +71,10 @@ src/game/
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     Starfield.ts          Parallax background
-  hud/                    Screen-space UI: health, position, weapon buttons
+  hud/                    Screen-space UI
+    Hud.ts                Layout: status panel, weapon buttons, respawn countdown
+    WeaponIndicator.ts    Auto-fire button with reload ring
+    Minimap.ts            Radar of nearby ships (simple dots, not a scene redraw)
 ```
 
 **World space.** Positions are in world units with y pointing up; the player

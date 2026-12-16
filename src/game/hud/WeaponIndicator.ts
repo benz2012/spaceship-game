@@ -24,7 +24,7 @@ export const drawWeaponIndicator = (
   // Button face
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fillStyle = locked ? 'rgba(20, 60, 55, 0.75)' : 'rgba(15, 20, 35, 0.65)';
+  ctx.fillStyle = locked ? 'rgba(20, 60, 55, 0.75)' : 'rgba(8, 16, 32, 0.55)';
   ctx.fill();
   if (flash > 0) {
     ctx.fillStyle = `rgba(127, 255, 212, ${0.35 * flash})`;
@@ -40,9 +40,12 @@ export const drawWeaponIndicator = (
   ctx.arc(0, 0, ringR, 0, Math.PI * 2);
   ctx.stroke();
   ctx.strokeStyle = flash > 0 ? '#ffffff' : locked ? '#7fffd4' : 'rgba(127, 255, 212, 0.4)';
+  ctx.shadowColor = '#7fffd4';
+  ctx.shadowBlur = locked || flash > 0 ? 10 : 0;
   ctx.beginPath();
   ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * weapon.reloadProgress);
   ctx.stroke();
+  ctx.shadowBlur = 0;
 
   // Gun icon (side view, muzzle right), ~34 x 20 icon units.
   const k = r / 34;
@@ -65,7 +68,7 @@ export const drawWeaponIndicator = (
   ctx.restore();
 
   ctx.fillStyle = locked ? '#7fffd4' : 'rgba(255, 255, 255, 0.45)';
-  ctx.font = `bold ${Math.round(9 * k)}px system-ui, sans-serif`;
+  ctx.font = `bold ${Math.max(8, Math.round(9 * k))}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('AUTO', 0, 17 * k);

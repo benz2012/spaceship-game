@@ -65,6 +65,6 @@ export class Game {
     this.stars.render(ctx, this.camera, width, height);
     this.worldRenderer.render(ctx, this.world, this.player);
     this.input.joystick.render(ctx);
-    this.hud.render(ctx, this.player);
+    this.hud.render(ctx, this.world, this.player);
   }
 }

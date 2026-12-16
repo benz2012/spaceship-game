@@ -30,3 +30,24 @@ export const CAMERA = {
   /** Background stars move at most this fraction of camera speed (nearest layer). */
   starParallax: 0.8,
 } as const;
+
+/** Touch joystick: distance (CSS px) from its center at which it's fully deflected. */
+export const JOYSTICK_RADIUS = 64;
+
+export const HUD = {
+  /** Neon palette shared by the HUD widgets. */
+  accent: '#7fd8ff',
+  panelFill: 'rgba(8, 16, 32, 0.55)',
+  panelStroke: 'rgba(127, 216, 255, 0.45)',
+  /** Fraction of screen width the top-left status panel takes. */
+  panelWidthFraction: 0.75,
+} as const;
+
+export const MINIMAP = {
+  /** Same size as the joystick's base circle. */
+  radiusPx: JOYSTICK_RADIUS,
+  /** World units from the player to the minimap's edge. Further blips stick to the rim. */
+  rangeUnits: 25,
+  playerColor: '#5effc8',
+  hostileColor: '#ff4d6d',
+} as const;
