@@ -27,6 +27,10 @@ export interface ShipController {
 }
 
 export interface ShipOptions {
+  /** Blueprint id, e.g. 'sentry'; identifies the kind of ship (kill tracking, collection log). */
+  readonly type: string;
+  /** Display name shown above the ship up close; null for none. */
+  readonly name?: string | null;
   readonly faction: Faction;
   readonly stats: Readonly<Record<ShipStatKey, number>>;
   /** Collision radius in world units. */
@@ -50,6 +54,8 @@ let nextId = 1;
  */
 export class Ship {
   readonly id = nextId++;
+  readonly type: string;
+  readonly name: string | null;
   readonly faction: Faction;
   readonly stats: Stats<ShipStatKey>;
   readonly health: Health;
@@ -88,6 +94,8 @@ export class Ship {
   age = 0;
 
   constructor(options: ShipOptions) {
+    this.type = options.type;
+    this.name = options.name ?? null;
     this.faction = options.faction;
     this.stats = new Stats(options.stats);
     this.health = new Health(() => this.stats.get('maxHealth'));

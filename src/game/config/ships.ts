@@ -3,6 +3,8 @@ import type { ShipStatKey } from '../world/Ship';
 import type { WEAPONS } from './weapons';
 
 export interface ShipBlueprint {
+  /** Shown above enemies when you get close (and, later, in a collection log). null = no label. */
+  readonly name: string | null;
   readonly stats: Readonly<Record<ShipStatKey, number>>;
   /** Collision radius, world units. */
   readonly radius: number;
@@ -16,17 +18,20 @@ export interface ShipBlueprint {
 /** Base numbers for each ship type. Upgrades apply modifiers on top of these. */
 export const SHIPS = {
   player: {
+    name: null,
     stats: { maxHealth: 10, maxSpeed: 4, acceleration: 4, deceleration: 2, turnRate: 10, magnetRange: 1.5 },
     radius: 0.45,
     weapons: ['pulseBlaster'],
     loot: {},
     respawnSeconds: null, // the player has its own respawn rule (see Game.ts)
   },
-  raider: {
+  /** Basic stationary enemy: an anchored gun platform. */
+  sentry: {
+    name: 'Station Sentry',
     stats: { maxHealth: 3, maxSpeed: 0, acceleration: 0, deceleration: 0, turnRate: 3, magnetRange: 0 },
     radius: 0.45,
-    weapons: ['raiderCannon'],
+    weapons: ['sentryCannon'],
     loot: { matter: [1, 2] },
-    respawnSeconds: 15,
+    respawnSeconds: 60,
   },
 } as const satisfies Record<string, ShipBlueprint>;

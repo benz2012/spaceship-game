@@ -50,7 +50,9 @@ export class WorldRenderer {
     }
     // Health bars in a second pass so they sit on top of every ship.
     for (const ship of world.ships) {
-      if (ship !== player && ship.health.fraction < 1) this.drawHealthBar(ctx, ship);
+      if (ship === player) continue;
+      if (ship.health.fraction < 1) this.drawHealthBar(ctx, ship);
+      if (ship.name) this.drawNameLabel(ctx, ship, player);
     }
 
     for (const effect of world.effects) effect.draw(ctx, cam);
@@ -87,6 +89,26 @@ export class WorldRenderer {
     ctx.fillRect(p.x - w / 2, y, w, 4);
     ctx.fillStyle = '#ff5a6e';
     ctx.fillRect(p.x - w / 2, y, w * ship.health.fraction, 4);
+  }
+
+  /** The enemy's name above where its health bar sits, fading in as the player nears. */
+  private drawNameLabel(ctx: CanvasRenderingContext2D, ship: Ship, player: Ship): void {
+    const d = distance(ship.pos, player.pos);
+    const alpha = clamp((HUD.nameRevealDistance - d) / HUD.nameFadeDistance, 0, 1);
+    if (alpha <= 0) return;
+    const p = this.camera.toScreen(ship.pos);
+    const y = p.y - ship.radius * this.camera.pxPerUnit - 16;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeText(ship.name!, p.x, y);
+    ctx.fillStyle = '#ffd9a0';
+    ctx.fillText(ship.name!, p.x, y);
+    ctx.restore();
   }
 
   private line(ctx: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }): void {

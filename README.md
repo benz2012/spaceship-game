@@ -42,10 +42,14 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 - **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
   at the bottom; tap it to open the station sheet, and swipe the sheet down (or
   tap outside it) to close. Upgrades are locked until you buy the station's
-  one-time Docking License (5 Matter). The first upgrade, Thrusters, takes top speed from 4 back up to 8 u/s in
+  one-time Docking License (5 Matter). Hull Plating adds 2 max hull per level
+  and fills it too (8/10 → 10/12). Thrusters takes top speed from 4 back up to 8 u/s in
   five steps.
+- **Station Sentries** are anchored gun platforms scattered in a ring 10–26.5
+  units out (`ENEMY_FIELD`). Their turrets track you, and their name shows above
+  them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
-  destroyed (15 s for the basic raider; set per ship type in `config/ships.ts`).
+  destroyed (60 s for the Station Sentry; set per ship type in `config/ships.ts`).
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).

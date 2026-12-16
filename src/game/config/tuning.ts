@@ -23,7 +23,7 @@ export const REPAIR_BAY = {
 export const SPACE_STATION = {
   id: 'halcyon',
   name: 'Halcyon Station',
-  description: 'Independent waypoint on the edge of raider space. The yard crews refit any hull that can pay in Matter.',
+  description: 'Independent waypoint on the edge of sentry space. The yard crews refit any hull that can pay in Matter.',
   position: { x: 20, y: 40 },
   radius: 4,
   /** One-time price to use this station's services (upgrades). */
@@ -33,10 +33,14 @@ export const SPACE_STATION = {
 /** Where the first batch of enemies is scattered. */
 export const ENEMY_FIELD = {
   innerRadius: 10,
-  outerRadius: 20,
+  /** Ring area is double the original 10–20 ring, so twice the enemies at the same spacing. */
+  outerRadius: 26.5,
   minSpacing: 7,
-  /** Fewer attempts leave natural gaps (nearest neighbour ~7–14 apart); more packs them tight at ~7. */
-  attempts: 45,
+  /**
+   * Fewer attempts leave natural gaps (nearest neighbour ~7–14 apart); more
+   * packs them tight at ~7. Scale with ring area to keep density the same.
+   */
+  attempts: 90,
   seed: 1,
 } as const;
 
@@ -72,6 +76,10 @@ export const HUD = {
    * many units beyond its range, fading in as they get closer.
    */
   rangeRingRevealDistance: 2,
+  /** Enemy name labels fade in from this far away (units)... */
+  nameRevealDistance: 6,
+  /** ...reaching full opacity this much closer. */
+  nameFadeDistance: 1.5,
 } as const;
 
 /** Collectible things floating in space. */

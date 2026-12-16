@@ -28,7 +28,12 @@ export class Upgrades {
   purchase(def: UpgradeDefinition): boolean {
     const next = this.next(def);
     if (!next || !this.ship.wallet?.tryPay(next.cost)) return false;
+    const maxHullBefore = this.ship.health.max;
     this.ship.stats.addModifier(def.target.stat, { ...next.modifier, source: `upgrade:${def.id}` });
+    // Extra max hull arrives as fitted plating: current hull rises by the same
+    // amount, so 8/10 + 1 becomes 9/11 rather than 8/11.
+    const gained = this.ship.health.max - maxHullBefore;
+    if (gained > 0) this.ship.health.heal(gained);
     this.levels.set(def.id, this.level(def) + 1);
     return true;
   }

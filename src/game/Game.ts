@@ -23,7 +23,7 @@ import { ringField } from './world/enemyField';
 import { dropLoot } from './world/loot';
 import { RepairBay } from './world/RepairBay';
 import type { Ship } from './world/Ship';
-import { createPlayerShip, createRaider } from './world/shipFactory';
+import { createPlayerShip, createSentry } from './world/shipFactory';
 import { SpaceStation } from './world/SpaceStation';
 import { StationUI } from './ui/StationUI';
 import { World } from './world/World';
@@ -53,7 +53,7 @@ export class Game {
 
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
-    for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createRaider(position));
+    for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createSentry(position));
     this.world.addStation(new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats));
     this.world.addStation(
       new SpaceStation(
@@ -107,7 +107,7 @@ export class Game {
       this.world.scheduler.after(ship.respawnSeconds, () => {
         ship.respawn(ship.home, 0, ship.health.max);
         this.world.addShip(ship);
-        this.world.addEffect(new WarpIn(ship.pos, '#ff5a6e', ship.radius * 2));
+        this.world.addEffect(new WarpIn(ship.pos, '#ffb347', ship.radius * 2));
       });
     });
 

@@ -12,10 +12,10 @@ export const WEAPONS = {
     stats: { damage: 1, range: 3, cooldown: 1.5, projectileSpeed: 6 },
     projectile: { color: '#7fffd4', radius: 0.08, trail: 0.4 },
   },
-  raiderCannon: {
-    id: 'raiderCannon',
-    name: 'Raider Cannon',
+  sentryCannon: {
+    id: 'sentryCannon',
+    name: 'Sentry Cannon',
     stats: { damage: 1, range: 3, cooldown: 1.5, projectileSpeed: 6 },
-    projectile: { color: '#ff7a4d', radius: 0.08, trail: 0.4 },
+    projectile: { color: '#ffb347', radius: 0.08, trail: 0.4 },
   },
 } as const satisfies Record<string, WeaponSpec>;

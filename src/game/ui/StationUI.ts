@@ -14,6 +14,12 @@ const MATTER_ICON =
 const THRUSTER_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 17 14H7L12 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 16.5h6M10 19.5h4M11.2 22h1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const HULL_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.5v6c0 4.6-3.1 8.4-7.5 10-4.4-1.6-7.5-5.4-7.5-10v-6L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v7M8.5 11.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+/** Card icon per upgrade id. */
+const UPGRADE_ICONS: Record<string, string> = { thrusters: THRUSTER_ICON, hull: HULL_ICON };
+
 const LICENSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 16.2c.7-1.6 1.8-2.3 3.2-2.3s2.5.7 3.2 2.3M14 10h4M14 13.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
@@ -191,7 +197,7 @@ export class StationUI {
       action = `<button class="buy" data-upgrade="${def.id}" ${this.upgrades.canAfford(def) ? '' : 'disabled'}>${price(next.cost)}</button>`;
     return `
       <li class="upgrade ${licensed ? '' : 'is-locked'}" data-card="${def.id}">
-        <div class="upgrade-icon">${THRUSTER_ICON}</div>
+        <div class="upgrade-icon">${UPGRADE_ICONS[def.id] ?? THRUSTER_ICON}</div>
         <div class="upgrade-body">
           <div class="upgrade-title">${esc(def.name)} <span class="upgrade-level">Lv ${level}/${max}</span></div>
           <div class="upgrade-desc">${esc(def.description)}</div>

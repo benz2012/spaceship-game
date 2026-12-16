@@ -51,30 +51,102 @@ export const playerHull: Hull = {
   },
 };
 
-/** Basic enemy: a squat claw-shaped gunship with a glowing core. */
-export const raiderHull: Hull = {
+/**
+ * Station Sentry: an anchored gun platform. The octagonal base and its
+ * mooring struts stay fixed in space; only the turret on top swivels to
+ * track you, and its barrels kick back each time it fires.
+ */
+export const sentryHull: Hull = {
   draw(ctx, ship, unit) {
     const s = unit * 0.5;
-    ctx.fillStyle = flash(ship, '#c8324a');
-    ctx.strokeStyle = '#ffb3bf';
-    ctx.lineWidth = 2;
+    const hit = ship.hitFlash > 0;
+
+    // --- Fixed base: undo the heading rotation so it never turns. ---
+    ctx.save();
+    ctx.rotate(-ship.heading);
+
+    // Mooring struts out to four anchor pads (diagonals).
+    ctx.strokeStyle = '#56606f';
+    ctx.lineWidth = Math.max(1.5, s * 0.1);
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const x = Math.cos(a) * s * 1.05;
+      const y = Math.sin(a) * s * 1.05;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.fillStyle = '#3b4350';
+      ctx.fillRect(x - s * 0.11, y - s * 0.11, s * 0.22, s * 0.22);
+    }
+
+    // Octagonal deck.
+    ctx.fillStyle = flash(ship, '#2c333e');
+    ctx.strokeStyle = '#8794a6';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(0, -s * 0.55);
-    ctx.lineTo(s * 0.35, -s * 0.9);
-    ctx.lineTo(s * 0.9, -s * 0.1);
-    ctx.lineTo(s * 0.5, s * 0.75);
-    ctx.lineTo(0, s * 0.45);
-    ctx.lineTo(-s * 0.5, s * 0.75);
-    ctx.lineTo(-s * 0.9, -s * 0.1);
-    ctx.lineTo(-s * 0.35, -s * 0.9);
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI / 8 + (i * Math.PI) / 4;
+      const r = s * 0.78;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    const pulse = 0.75 + Math.sin(ship.age * 4) * 0.25;
-    ctx.fillStyle = `rgba(255, 176, 58, ${pulse})`;
+    // Hazard ring and blinking corner lights (staggered per sentry).
+    ctx.strokeStyle = 'rgba(255, 179, 71, 0.35)';
+    ctx.setLineDash([s * 0.12, s * 0.1]);
     ctx.beginPath();
-    ctx.arc(0, s * 0.05, s * 0.22, 0, Math.PI * 2);
+    ctx.arc(0, 0, s * 0.62, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const blink = Math.sin(ship.age * 3 + ship.id) > 0.6;
+    ctx.fillStyle = blink ? '#ffb347' : '#5a4a32';
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * s * 0.7, Math.sin(a) * s * 0.7, s * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // --- Turret: rotates with heading (nose = -y). ---
+    const reload = ship.weapons[0]?.reloadProgress ?? 1;
+    const kick = Math.max(0, 1 - reload * 5) * s * 0.18; // recoil right after a shot
+
+    ctx.fillStyle = flash(ship, '#4a5463');
+    ctx.strokeStyle = '#a9b6c8';
+    ctx.lineWidth = 1.5;
+    for (const x of [-s * 0.14, s * 0.14]) {
+      ctx.beginPath();
+      ctx.rect(x - s * 0.06, -s * 0.95 + kick, s * 0.12, s * 0.6);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Muzzle tips glow brighter as the next shot charges.
+    ctx.fillStyle = `rgba(255, 179, 71, ${0.25 + reload * 0.6})`;
+    for (const x of [-s * 0.14, s * 0.14]) ctx.fillRect(x - s * 0.06, -s * 0.97 + kick, s * 0.12, s * 0.08);
+
+    // Housing: rounded dome with a flat front.
+    ctx.fillStyle = flash(ship, '#606b7c');
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.3, -s * 0.32);
+    ctx.lineTo(s * 0.3, -s * 0.32);
+    ctx.arc(0, 0, s * 0.42, -Math.PI / 2 + 0.8, Math.PI * 1.5 - 0.8);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Sensor eye.
+    const pulse = 0.65 + Math.sin(ship.age * 4) * 0.35;
+    ctx.fillStyle = hit ? '#ffffff' : `rgba(255, 179, 71, ${pulse})`;
+    ctx.shadowColor = '#ffb347';
+    ctx.shadowBlur = s * 0.4 * pulse;
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.06, s * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
   },
 };
