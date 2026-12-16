@@ -41,6 +41,39 @@ export class FloatingText implements Effect {
   }
 }
 
+/** Ring collapsing inward: something warping in. Size is in world units. */
+export class WarpIn implements Effect {
+  private age = 0;
+
+  constructor(
+    private readonly pos: Vec2,
+    private readonly color: string,
+    private readonly size = 1,
+    private readonly duration = 0.45,
+  ) {}
+
+  get alive(): boolean {
+    return this.age < this.duration;
+  }
+
+  update(dt: number): void {
+    this.age += dt;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    const t = this.age / this.duration;
+    const p = camera.toScreen(this.pos);
+    ctx.save();
+    ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, this.size * camera.pxPerUnit * (1.6 - t * 1.3), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /** Expanding ring plus a burst of sparks. Size is in world units. */
 export class Explosion implements Effect {
   private age = 0;

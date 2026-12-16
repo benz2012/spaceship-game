@@ -38,6 +38,8 @@ export interface ShipOptions {
   /** Ships with a wallet collect pickups into it. */
   readonly wallet?: Wallet;
   readonly loot?: LootTable;
+  /** Seconds after destruction until it returns to its starting position; null = never. */
+  readonly respawnSeconds?: number | null;
 }
 
 let nextId = 1;
@@ -57,6 +59,9 @@ export class Ship {
   weapons: Weapon[];
   readonly wallet: Wallet | null;
   readonly loot: LootTable;
+  readonly respawnSeconds: number | null;
+  /** Where the ship first appeared; enemies respawn here. */
+  readonly home: Vec2;
 
   /** World position and velocity, in units and units/s. */
   pos: Vec2;
@@ -92,6 +97,8 @@ export class Ship {
     this.weapons = options.weapons;
     this.wallet = options.wallet ?? null;
     this.loot = options.loot ?? {};
+    this.respawnSeconds = options.respawnSeconds ?? null;
+    this.home = { ...options.position };
     this.pos = { ...options.position };
   }
 

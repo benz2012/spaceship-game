@@ -1,4 +1,5 @@
 import { EventBus } from '../core/Events';
+import { Scheduler } from '../core/Scheduler';
 import { PICKUPS } from '../config/tuning';
 import { add, damp, distance, lerp, normalize, scale, sub, type Vec2 } from '../core/math';
 import { Explosion, type Effect } from './effects';
@@ -27,6 +28,8 @@ export interface WorldEvents {
  */
 export class World {
   readonly events = new EventBus<WorldEvents>();
+  /** Delayed actions in game time, e.g. enemy respawns. */
+  readonly scheduler = new Scheduler();
   ships: Ship[] = [];
   projectiles: Projectile[] = [];
   effects: Effect[] = [];
@@ -53,6 +56,7 @@ export class World {
 
   update(dt: number): void {
     this.time += dt;
+    this.scheduler.update(dt);
     for (const ship of this.ships) ship.update(dt, this);
     this.separateShips();
     for (const station of this.stations) station.update(dt, this);

@@ -38,7 +38,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   them, or near them; your ship's magnet pulls them in.
 - **Repair bay** at (0, 5): park inside the green circle to trade Matter for
   hull at the rate shown on its label. After being destroyed you respawn at
-  (0, 0) with 1 hull, so this is how you heal.
+  (0, 0) with 1 hull, so this is how you heal. Ships coast to a stop faster
+  inside the bay so it's easy to park.
+- **Enemies respawn** where they started, `respawnSeconds` after being
+  destroyed (15 s for the basic raider; set per ship type in `config/ships.ts`).
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).
@@ -59,6 +62,7 @@ src/game/
     Stats.ts              Base values + stackable add/multiply modifiers (upgrades, buffs)
     Health.ts             Damage/heal pool whose max comes from a stat
     Events.ts             Typed publish/subscribe
+    Scheduler.ts          Run something after a delay in game time
     math.ts, rng.ts       Vectors, angles, seeded random numbers
   engine/                 Platform plumbing
     Loop.ts               Fixed-timestep (60 Hz) loop

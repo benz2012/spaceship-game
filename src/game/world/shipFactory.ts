@@ -32,4 +32,5 @@ export const createRaider = (position: Vec2): Ship =>
     weapons: SHIPS.raider.weapons.map((id) => new Weapon(WEAPONS[id])),
     position,
     loot: SHIPS.raider.loot,
+    respawnSeconds: SHIPS.raider.respawnSeconds,
   });

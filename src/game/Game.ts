@@ -15,7 +15,7 @@ import { Screen } from './engine/Screen';
 import { Hud } from './hud/Hud';
 import { Starfield } from './render/Starfield';
 import { WorldRenderer } from './render/WorldRenderer';
-import { FloatingText } from './world/effects';
+import { FloatingText, WarpIn } from './world/effects';
 import { ringField } from './world/enemyField';
 import { dropLoot } from './world/loot';
 import { RepairBay } from './world/RepairBay';
@@ -45,7 +45,9 @@ export class Game {
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
     for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createRaider(position));
-    this.world.addStation(new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats));
+    this.world.addStation(
+      new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats, REPAIR_BAY.decelerationMultiplier),
+    );
 
     // Feedback: each repair tick pops a "+N" over the ship.
     this.world.events.on('shipRepaired', ({ ship, amount }) => {
@@ -54,6 +56,16 @@ export class Game {
 
     // Rule: destroyed ships burst into their loot.
     this.world.events.on('shipDestroyed', ({ ship }) => dropLoot(this.world, ship));
+
+    // Rule: ships with a respawn time come back at full health where they started.
+    this.world.events.on('shipDestroyed', ({ ship }) => {
+      if (ship === this.player || ship.respawnSeconds === null) return;
+      this.world.scheduler.after(ship.respawnSeconds, () => {
+        ship.respawn(ship.home, 0, ship.health.max);
+        this.world.addShip(ship);
+        this.world.addEffect(new WarpIn(ship.pos, '#ff5a6e', ship.radius * 2));
+      });
+    });
 
     // Rule: when the player is destroyed, respawn at spawn, frozen for a while.
     this.world.events.on('shipDestroyed', ({ ship }) => {
