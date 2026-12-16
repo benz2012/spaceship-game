@@ -126,15 +126,15 @@ export class Ship {
     this.move(dt);
   }
 
-  /** Puts the ship back at full health at `position`, frozen for `freezeSeconds`. */
-  respawn(position: Vec2, freezeSeconds: number): void {
+  /** Puts the ship back at `position` with `health` hull, frozen for `freezeSeconds`. */
+  respawn(position: Vec2, freezeSeconds: number, health: number): void {
     this.alive = true;
     this.pos = { ...position };
     this.vel = vec();
     this.heading = 0;
     this.tilt = 0;
     this.thrust = 0;
-    this.health.refill();
+    this.health.set(health);
     this.frozenFor = freezeSeconds;
     for (const weapon of this.weapons) weapon.reset();
   }

@@ -36,6 +36,11 @@ export class Health {
     this.value = Math.min(this.max, this.current + amount);
   }
 
+  /** Sets current health directly (clamped to 0..max). */
+  set(value: number): void {
+    this.value = Math.max(0, Math.min(this.max, value));
+  }
+
   refill(): void {
     this.value = this.max;
   }

@@ -2,6 +2,7 @@ import { MINIMAP } from '../config/tuning';
 import { length, scale, sub } from '../core/math';
 import type { Faction, Ship } from '../world/Ship';
 import type { World } from '../world/World';
+import { drawStationBlip } from '../render/stations';
 
 const BLIP_COLORS: Record<Faction, string> = {
   player: MINIMAP.playerColor,
@@ -45,6 +46,11 @@ export const drawMinimap = (
   ctx.stroke();
 
   const rim = r - 4;
+  for (const station of world.stations) {
+    const o = scale(sub(station.pos, player.pos), pxPerUnit);
+    if (length(o) <= rim) drawStationBlip(ctx, cx + o.x, cy - o.y);
+  }
+
   // Pickups: tiny dots, only when within range (no rim pinning — too noisy).
   ctx.fillStyle = MINIMAP.pickupColor;
   for (const pickup of world.pickups) {

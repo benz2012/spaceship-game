@@ -7,8 +7,17 @@ export const UNIT_PX = 50;
 
 export const PLAYER_SPAWN = { x: 0, y: 0 } as const;
 
-/** After being destroyed the player reappears at spawn, frozen, for this long. */
+/** After being destroyed the player reappears at spawn, frozen, for this long... */
 export const RESPAWN_FREEZE_SECONDS = 5;
+/** ...with only this much hull; the repair bay gets them back to full. */
+export const RESPAWN_HEALTH = 1;
+
+/** Fly into the circle to trade Matter for hull. */
+export const REPAIR_BAY = {
+  position: { x: 0, y: 5 },
+  radius: 2,
+  stats: { matterPerSecond: 1, healthPerMatter: 1 },
+} as const;
 
 /** Where the first batch of enemies is scattered. */
 export const ENEMY_FIELD = {
@@ -70,4 +79,5 @@ export const MINIMAP = {
   playerColor: '#5effc8',
   hostileColor: '#ff4d6d',
   pickupColor: 'rgba(170, 176, 186, 0.8)',
+  stationColor: '#5effc8',
 } as const;

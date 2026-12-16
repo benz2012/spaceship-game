@@ -1,4 +1,12 @@
-import { CAMERA, ENEMY_FIELD, PLAYER_SPAWN, RESPAWN_FREEZE_SECONDS, UNIT_PX } from './config/tuning';
+import {
+  CAMERA,
+  ENEMY_FIELD,
+  PLAYER_SPAWN,
+  REPAIR_BAY,
+  RESPAWN_FREEZE_SECONDS,
+  RESPAWN_HEALTH,
+  UNIT_PX,
+} from './config/tuning';
 import { seededRng } from './core/rng';
 import { Camera } from './engine/Camera';
 import { Input } from './engine/Input';
@@ -7,8 +15,10 @@ import { Screen } from './engine/Screen';
 import { Hud } from './hud/Hud';
 import { Starfield } from './render/Starfield';
 import { WorldRenderer } from './render/WorldRenderer';
+import { FloatingText } from './world/effects';
 import { ringField } from './world/enemyField';
 import { dropLoot } from './world/loot';
+import { RepairBay } from './world/RepairBay';
 import type { Ship } from './world/Ship';
 import { createPlayerShip, createRaider } from './world/shipFactory';
 import { World } from './world/World';
@@ -35,6 +45,12 @@ export class Game {
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
     for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createRaider(position));
+    this.world.addStation(new RepairBay(REPAIR_BAY.position, REPAIR_BAY.radius, REPAIR_BAY.stats));
+
+    // Feedback: each repair tick pops a "+N" over the ship.
+    this.world.events.on('shipRepaired', ({ ship, amount }) => {
+      this.world.addEffect(new FloatingText(ship.pos, `+${Math.round(amount)}`, '#5effc8'));
+    });
 
     // Rule: destroyed ships burst into their loot.
     this.world.events.on('shipDestroyed', ({ ship }) => dropLoot(this.world, ship));
@@ -42,7 +58,7 @@ export class Game {
     // Rule: when the player is destroyed, respawn at spawn, frozen for a while.
     this.world.events.on('shipDestroyed', ({ ship }) => {
       if (ship !== this.player) return;
-      ship.respawn(PLAYER_SPAWN, RESPAWN_FREEZE_SECONDS);
+      ship.respawn(PLAYER_SPAWN, RESPAWN_FREEZE_SECONDS, RESPAWN_HEALTH);
       // Linger on the explosion, then glide home so the player sees where they went.
       this.camera.panTo(PLAYER_SPAWN, CAMERA.respawnPanDelay, this.camera.panDurationTo(PLAYER_SPAWN));
     });

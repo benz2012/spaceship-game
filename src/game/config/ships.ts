@@ -23,6 +23,6 @@ export const SHIPS = {
     stats: { maxHealth: 30, maxSpeed: 0, acceleration: 0, deceleration: 0, turnRate: 3, magnetRange: 0 },
     radius: 0.45,
     weapons: ['raiderCannon'],
-    loot: { matter: [3, 5] },
+    loot: { matter: [1, 2] },
   },
 } as const satisfies Record<string, ShipBlueprint>;

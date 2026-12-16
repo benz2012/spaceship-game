@@ -3,6 +3,7 @@ import type { Camera } from '../engine/Camera';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
 import { drawMatterBlob } from './matter';
+import { drawStation } from './stations';
 
 /** Draws everything in world space: range rings, shots, ships, effects. */
 export class WorldRenderer {
@@ -11,6 +12,8 @@ export class WorldRenderer {
   render(ctx: CanvasRenderingContext2D, world: World, player: Ship): void {
     const cam = this.camera;
     const ppu = cam.pxPerUnit;
+
+    for (const station of world.stations) drawStation(ctx, station, cam, world.time);
 
     if (player.active) this.drawRangeRings(ctx, player);
 

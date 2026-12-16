@@ -8,6 +8,39 @@ export interface Effect {
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void;
 }
 
+/** Text that floats up from a world position and fades, e.g. "+1". */
+export class FloatingText implements Effect {
+  private age = 0;
+
+  constructor(
+    private readonly pos: Vec2,
+    private readonly text: string,
+    private readonly color: string,
+    private readonly duration = 0.9,
+  ) {}
+
+  get alive(): boolean {
+    return this.age < this.duration;
+  }
+
+  update(dt: number): void {
+    this.age += dt;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    const t = this.age / this.duration;
+    const p = camera.toScreen({ x: this.pos.x, y: this.pos.y + 0.9 + t * 0.8 });
+    ctx.save();
+    ctx.globalAlpha = 1 - t * t;
+    ctx.fillStyle = this.color;
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+
 /** Expanding ring plus a burst of sparks. Size is in world units. */
 export class Explosion implements Effect {
   private age = 0;

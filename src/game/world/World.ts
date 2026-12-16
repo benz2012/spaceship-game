@@ -5,6 +5,7 @@ import { Explosion, type Effect } from './effects';
 import type { Pickup } from './Pickup';
 import type { Projectile } from './Projectile';
 import type { Ship } from './Ship';
+import type { Station } from './Station';
 import type { Weapon } from './Weapon';
 
 export interface WorldEvents {
@@ -17,6 +18,7 @@ export interface WorldEvents {
    */
   shipDestroyed: { ship: Ship };
   pickupCollected: { ship: Ship; pickup: Pickup };
+  shipRepaired: { ship: Ship; station: Station; amount: number };
 }
 
 /**
@@ -29,6 +31,9 @@ export class World {
   projectiles: Projectile[] = [];
   effects: Effect[] = [];
   pickups: Pickup[] = [];
+  stations: Station[] = [];
+  /** Seconds simulated so far; handy for animation. */
+  time = 0;
 
   addShip(ship: Ship): void {
     this.ships.push(ship);
@@ -38,13 +43,19 @@ export class World {
     this.effects.push(effect);
   }
 
+  addStation(station: Station): void {
+    this.stations.push(station);
+  }
+
   addPickup(pickup: Pickup): void {
     this.pickups.push(pickup);
   }
 
   update(dt: number): void {
+    this.time += dt;
     for (const ship of this.ships) ship.update(dt, this);
     this.separateShips();
+    for (const station of this.stations) station.update(dt, this);
     for (const ship of this.ships) this.autoFire(ship);
     for (const p of this.projectiles) p.update(dt);
     this.resolveHits();

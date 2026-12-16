@@ -35,6 +35,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 
 - **Matter** (currency): destroyed enemies burst into grey blobs. Fly into
   them, or near them; your ship's magnet pulls them in.
+- **Repair bay** at (0, 5): park inside the green circle to trade Matter for
+  hull at the rate shown on its label. After being destroyed you respawn at
+  (0, 0) with 1 hull, so this is how you heal.
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).
@@ -48,7 +51,7 @@ src/style.css             Full-screen canvas, disables scroll/zoom/selection
 src/game/
   Game.ts                 Builds the world, wires systems, applies game rules (respawn)
   config/                 Every tunable number lives here
-    tuning.ts             Unit size, spawn, respawn, enemy ring, camera, joystick, HUD, minimap
+    tuning.ts             Unit size, spawn, respawn, repair bay, enemy ring, camera, joystick, HUD, minimap
     ships.ts              Ship blueprints: base stats, collision radius, weapons
     weapons.ts            Weapon catalog: damage, range, cooldown, projectile speed/look
   core/                   Game-agnostic building blocks
@@ -73,10 +76,13 @@ src/game/
     Pickup.ts             Collectible floating in space (Matter blobs)
     Wallet.ts             Currency balances (Matter, and future currencies)
     loot.ts               Loot tables and ejecting drops when a ship is destroyed
+    Station.ts            Fixed structures ships interact with by flying into them
+    RepairBay.ts          Station that converts Matter to hull at a stat-driven rate
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
+    stations.ts           Station visuals (repair bay, its price label, minimap marker)
     Starfield.ts          Parallax background
   hud/                    Screen-space UI
     Hud.ts                Layout: status panel, weapon buttons, respawn countdown
