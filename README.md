@@ -42,8 +42,8 @@ src/game/
   Screen.ts           Canvas sizing + devicePixelRatio scaling
   Input.ts            Pointer (touch/mouse/pen) + keyboard input
   Joystick.ts         Floating virtual joystick: math + drawing
-  Ship.ts             Player ship: movement + drawing
-  Starfield.ts        Parallax scrolling stars
+  Ship.ts             Player ship: velocity, centered spring offset, drawing
+  Starfield.ts        Parallax stars that scroll opposite the ship's motion
   math.ts             Small vector/math helpers
 ```
 

@@ -1,4 +1,4 @@
-import { rand } from './math';
+import { rand, type Vec2 } from './math';
 
 interface Star {
   x: number;
@@ -7,8 +7,14 @@ interface Star {
   depth: number;
 }
 
+/**
+ * Background stars that scroll opposite to the ship's world velocity, so they
+ * are the player's main cue for movement. Nearer stars move faster.
+ */
 export class Starfield {
   private stars: Star[] = [];
+  /** Screen speed of the nearest stars, as a fraction of ship speed. */
+  private readonly parallax = 0.8;
 
   constructor(count: number, width: number, height: number) {
     for (let i = 0; i < count; i++) {
@@ -16,14 +22,12 @@ export class Starfield {
     }
   }
 
-  update(dt: number, speed: number, width: number, height: number): void {
+  update(dt: number, shipVel: Vec2, width: number, height: number): void {
     for (const s of this.stars) {
-      s.y += speed * (0.2 + s.depth) * dt;
-      if (s.y > height) {
-        s.y -= height;
-        s.x = rand(0, width);
-      }
-      if (s.x > width) s.x = rand(0, width);
+      const f = this.parallax * (0.1 + s.depth * 0.9);
+      // Wrap around all four edges so the field is endless in every direction.
+      s.x = mod(s.x - shipVel.x * f * dt, width);
+      s.y = mod(s.y - shipVel.y * f * dt, height);
     }
   }
 
@@ -37,3 +41,5 @@ export class Starfield {
     ctx.globalAlpha = 1;
   }
 }
+
+const mod = (v: number, m: number): number => ((v % m) + m) % m;

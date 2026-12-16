@@ -16,7 +16,7 @@ export class Game {
     this.screen = new Screen(canvas);
     this.input = new Input(canvas);
     this.stars = new Starfield(160, this.screen.width, this.screen.height);
-    this.ship = new Ship(this.screen.width / 2, this.screen.height * 0.75);
+    this.ship = new Ship(this.screen.width / 2, this.screen.height / 2);
     this.loop = new Loop(
       (dt) => this.update(dt),
       () => this.render(),
@@ -29,8 +29,8 @@ export class Game {
 
   private update(dt: number): void {
     const { width, height } = this.screen;
-    this.stars.update(dt, 120, width, height);
     this.ship.update(dt, this.input.axis(), this.screen);
+    this.stars.update(dt, this.ship.vel, width, height);
   }
 
   private render(): void {
