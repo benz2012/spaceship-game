@@ -1,3 +1,4 @@
+import type { Vec2 } from '../core/math';
 import type { Ship } from '../world/Ship';
 
 /**
@@ -7,14 +8,30 @@ import type { Ship } from '../world/Ship';
  */
 export interface Hull {
   draw(ctx: CanvasRenderingContext2D, ship: Ship, size: number): void;
+  /**
+   * Outline that shots must touch to hit, in world units in the same frame
+   * as drawing (nose = -y, before the bank tilt). Without one, the hit area
+   * is the ship's collision circle.
+   */
+  readonly hitShape?: readonly Vec2[];
 }
+
+/** Player arrowhead size: half-length in world units. */
+const PLAYER_S = 0.56;
 
 const flash = (ship: Ship, color: string): string => (ship.hitFlash > 0 ? '#ffffff' : color);
 
 /** The player's arrowhead fighter with engine flame. */
 export const playerHull: Hull = {
+  // Exactly the drawn body (nose, wing tips, tail notch); the flame doesn't count.
+  hitShape: [
+    { x: 0, y: -PLAYER_S },
+    { x: PLAYER_S * 0.75, y: PLAYER_S * 0.75 },
+    { x: 0, y: PLAYER_S * 0.45 },
+    { x: -PLAYER_S * 0.75, y: PLAYER_S * 0.75 },
+  ],
   draw(ctx, ship, unit) {
-    const s = unit * 0.56;
+    const s = unit * PLAYER_S;
 
     const flicker = 0.85 + Math.sin(ship.age * 40) * 0.15;
     const flame = s * (0.25 + ship.thrust * 0.9) * flicker;

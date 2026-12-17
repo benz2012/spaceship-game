@@ -59,7 +59,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   10–26.5 units out (`ENEMY_FIELD`). Their turrets track you, and their name
   shows above them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
-  destroyed (240 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
+  destroyed (204 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).

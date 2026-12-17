@@ -170,7 +170,7 @@ export class World {
       if (!p.alive) continue;
       for (const ship of this.ships) {
         if (ship.faction === p.faction || !ship.active) continue;
-        if (distance(p.pos, ship.pos) > ship.radius + p.style.radius) continue;
+        if (!ship.isHitBy(p.pos, p.style.radius)) continue;
         p.alive = false;
         this.damage(ship, p.damage);
         break;

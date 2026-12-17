@@ -32,6 +32,6 @@ export const SHIPS = {
     radius: 0.45,
     weapons: ['sentryCannon'],
     loot: { matter: [1, 2] },
-    respawnSeconds: 240,
+    respawnSeconds: 204,
   },
 } as const satisfies Record<string, ShipBlueprint>;

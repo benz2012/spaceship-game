@@ -1,3 +1,4 @@
+import { distanceToPolygon } from '../core/geometry';
 import { Health } from '../core/Health';
 import { add, angleDiff, clamp, damp, fromHeading, headingOf, length, lerp, scale, vec, type Vec2 } from '../core/math';
 import { Stats } from '../core/Stats';
@@ -161,6 +162,25 @@ export class Ship {
     this.health.set(health);
     this.frozenFor = freezeSeconds;
     for (const weapon of this.weapons) weapon.reset();
+  }
+
+  /**
+   * Whether a shot of radius `r` at world point `p` touches this ship: its
+   * hull's outline if it has one (following heading and bank), else its circle.
+   */
+  isHitBy(p: Vec2, r: number): boolean {
+    const shape = this.hull.hitShape;
+    const dx = p.x - this.pos.x;
+    const dy = p.y - this.pos.y;
+    if (!shape) return Math.hypot(dx, dy) <= this.radius + r;
+    if (Math.hypot(dx, dy) > this.radius * 2 + r) return false; // cheap reject
+    // World (y up) → screen-like (y down) → the hull's drawing frame.
+    const sx = dx;
+    const sy = -dy;
+    const c = Math.cos(this.heading);
+    const s = Math.sin(this.heading);
+    const local = { x: (sx * c + sy * s) / Math.cos(this.tilt), y: -sx * s + sy * c };
+    return distanceToPolygon(local, shape) <= r;
   }
 
   private move(dt: number): void {
