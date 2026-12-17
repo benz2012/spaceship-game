@@ -19,7 +19,7 @@ export interface ShipBlueprint {
 export const SHIPS = {
   player: {
     name: null,
-    stats: { maxHealth: 10, maxSpeed: 4, acceleration: 2.3, deceleration: 2, turnRate: 10, turnRadius: 1.5, magnetRange: 0.5 },
+    stats: { maxHealth: 10, maxSpeed: 3, acceleration: 2, deceleration: 2, turnRate: 10, turnRadius: 1, magnetRange: 0.25 },
     radius: 0.45,
     weapons: ['pulseBlaster'],
     loot: {},
