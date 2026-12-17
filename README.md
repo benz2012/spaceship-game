@@ -99,7 +99,7 @@ src/game/
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
-    position.ts           "x ⌖ y" formatting for position readouts
+    position.ts           The ⌖ position icon (canvas + SVG) that separates x and y in readouts
     stations.ts           Station visuals (repair outpost, its price label, minimap marker)
     spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
     Starfield.ts          Parallax background

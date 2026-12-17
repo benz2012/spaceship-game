@@ -154,6 +154,9 @@
   opacity: 0.8;
 }
 .sheet-coords {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin: 0;
   font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
   color: rgba(var(--ui-accent-rgb), 0.75);
@@ -385,4 +388,11 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.position-icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: rgba(var(--ui-accent-rgb), 0.95);
 }

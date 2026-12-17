@@ -2,7 +2,7 @@ import { HUD, MINIMAP } from '../config/tuning';
 import type { Screen } from '../engine/Screen';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
-import { formatPosition } from '../render/position';
+import { drawPositionIcon, roundCoord } from '../render/position';
 import { drawMatterBlob } from '../render/matter';
 import { drawMinimap } from './Minimap';
 import { drawWeaponIndicator } from './WeaponIndicator';
@@ -118,8 +118,15 @@ export class Hud {
     ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(127, 216, 255, 0.75)';
-    ctx.fillText(formatPosition(player.pos.x, player.pos.y), right, cy);
+    const color = 'rgba(127, 216, 255, 0.75)';
+    const iconSize = 12;
+    const gap = 4;
+    ctx.fillStyle = color;
+    const y = roundCoord(player.pos.y);
+    ctx.fillText(y, right, cy);
+    const iconX = right - ctx.measureText(y).width - gap - iconSize / 2;
+    drawPositionIcon(ctx, iconX, cy, iconSize, 'rgba(127, 216, 255, 0.95)');
+    ctx.fillText(roundCoord(player.pos.x), iconX - iconSize / 2 - gap, cy);
   }
 
   private drawMatter(ctx: CanvasRenderingContext2D, amount: number, x: number, cy: number): void {

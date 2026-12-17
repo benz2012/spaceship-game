@@ -7,7 +7,7 @@ import { RepairOutpost } from '../world/RepairOutpost';
 import { SpaceStation } from '../world/SpaceStation';
 import type { DockableStation } from '../world/Station';
 import { costEntries, type Cost } from '../world/Wallet';
-import { formatPosition } from '../render/position';
+import { POSITION_ICON_SVG } from '../render/position';
 import { SheetDrag } from './SheetDrag';
 import './station-ui.css';
 
@@ -155,7 +155,7 @@ export class StationUI {
         <div>
           <h2>${esc(station.name)}${licensed ? '<span class="licensed-badge">Licensed</span>' : ''}</h2>
           <p class="sheet-desc">${esc(station.description)}</p>
-          <p class="sheet-coords" aria-label="Position ${num(station.pos.x)}, ${num(station.pos.y)}">${formatPosition(station.pos.x, station.pos.y)}</p>
+          <p class="sheet-coords" aria-label="Position ${num(station.pos.x)}, ${num(station.pos.y)}">${num(station.pos.x)}${POSITION_ICON_SVG}${num(station.pos.y)}</p>
         </div>
         ${this.renderHeaderAside(station, matter)}
       </header>
