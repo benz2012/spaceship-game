@@ -37,7 +37,8 @@ export class Starfield {
     for (const s of this.stars) {
       const f = CAMERA.starParallax * (0.1 + s.depth * 0.9);
       const size = 0.5 + s.depth * 1.8;
-      ctx.globalAlpha = 0.3 + s.depth * 0.7;
+      // Kept a little dim so stars don't compete with world labels.
+      ctx.globalAlpha = 0.22 + s.depth * 0.5;
       const x0 = mod(s.x - shiftX * f, T);
       const y0 = mod(s.y - shiftY * f, T);
       for (let x = x0; x < width; x += T) {

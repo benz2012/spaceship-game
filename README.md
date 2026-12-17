@@ -39,7 +39,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 - The starting zone is **Outlaw Territory**.
 - **Repair Outpost** at (0, 5): park inside the green circle to trade Matter
   for hull at the rate shown on its label. It's dockable too: the hint opens a
-  short sheet with the trade rate and whether it's repairing right now. After being
+  short sheet with its trade rate. After being
   destroyed you respawn at (0, 0) with 1 hull, so this is how you heal.
 - **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
   at the bottom; tap it to open the station sheet, and swipe the sheet down (or
@@ -99,7 +99,7 @@ src/game/
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
-    positionIcon.ts       Mini map-grid icon used as the separator in "x ⌖ y" position readouts
+    position.ts           "x ⌖ y" formatting for position readouts
     stations.ts           Station visuals (repair outpost, its price label, minimap marker)
     spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
     Starfield.ts          Parallax background

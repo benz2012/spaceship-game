@@ -213,6 +213,24 @@ const drawRepairOutpostLabel = (ctx: CanvasRenderingContext2D, outpost: RepairOu
   const line = camera.toScreen({ x: outpost.pos.x, y: outpost.pos.y - outpost.radius - 1.07 });
 
   ctx.save();
+  ctx.font = 'bold 10px system-ui, sans-serif';
+  const titleW = ctx.measureText('REPAIR OUTPOST').width;
+  ctx.font = '11px system-ui, sans-serif';
+  const w = ctx.measureText(text).width;
+  const iconR = 5;
+
+  // Dark plate behind both lines so background stars don't blend into the text.
+  const plateW = Math.max(titleW, w + iconR * 2 + 4) + 16;
+  const plateTop = title.y - 9;
+  const plateH = line.y - title.y + 18;
+  ctx.beginPath();
+  ctx.roundRect(title.x - plateW / 2, plateTop, plateW, plateH, 6);
+  ctx.fillStyle = 'rgba(2, 6, 14, 0.78)';
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${MINT}, 0.18)`;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = `rgba(${MINT}, ${active ? 1 : 0.75})`;
@@ -220,8 +238,6 @@ const drawRepairOutpostLabel = (ctx: CanvasRenderingContext2D, outpost: RepairOu
   ctx.fillText('REPAIR OUTPOST', title.x, title.y);
 
   ctx.font = '11px system-ui, sans-serif';
-  const w = ctx.measureText(text).width;
-  const iconR = 5;
   const startX = line.x - (w + iconR * 2 + 4) / 2;
   drawMatterBlob(ctx, startX + iconR, line.y, iconR, 5, time);
   ctx.textAlign = 'left';

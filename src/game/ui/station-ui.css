@@ -154,9 +154,6 @@
   opacity: 0.8;
 }
 .sheet-coords {
-  display: flex;
-  align-items: center;
-  gap: 5px;
   margin: 0;
   font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
   color: rgba(var(--ui-accent-rgb), 0.75);
@@ -355,61 +352,37 @@
   color: var(--ui-mint);
 }
 
-/* Repair outpost: one line with the trade rate and a live status. */
-.trade-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(var(--ui-accent-rgb), 0.25);
-}
+/* Repair outpost: the trade rate stacked in the header's top-right. */
 .trade-rate {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.trade-from {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 600;
+  gap: 5px;
 }
 .trade-rate .matter-icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .trade-arrow {
-  opacity: 0.6;
+  font-size: 14px;
+  opacity: 0.5;
 }
-.service-status {
-  flex: none;
-  min-width: 78px;
-  padding: 7px 10px;
-  border-radius: 999px;
-  text-align: center;
+.trade-to {
+  color: var(--ui-mint);
+}
+.trade-to small {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  border: 1px solid rgba(var(--ui-accent-rgb), 0.3);
-  opacity: 0.8;
-}
-.service-status.active {
-  color: var(--ui-mint);
-  border-color: currentColor;
-  opacity: 1;
-  animation: service-pulse 1s ease-in-out infinite;
-}
-.service-status.blocked {
-  color: #ffd166;
-  border-color: currentColor;
-}
-@keyframes service-pulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-.position-icon {
-  width: 11px;
-  height: 11px;
-  flex: none;
 }

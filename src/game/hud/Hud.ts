@@ -2,7 +2,7 @@ import { HUD, MINIMAP } from '../config/tuning';
 import type { Screen } from '../engine/Screen';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
-import { drawPositionIcon } from '../render/positionIcon';
+import { formatPosition } from '../render/position';
 import { drawMatterBlob } from '../render/matter';
 import { drawMinimap } from './Minimap';
 import { drawWeaponIndicator } from './WeaponIndicator';
@@ -113,22 +113,13 @@ export class Hud {
     this.drawPosition(ctx, player, barX + barW, rowY);
   }
 
-  /** "x ⌖ y", right-aligned at `right`: the map-grid icon separates the two numbers. */
+  /** "x ⌖ y", right-aligned at `right`. */
   private drawPosition(ctx: CanvasRenderingContext2D, player: Ship, right: number, cy: number): void {
-    const color = 'rgba(127, 216, 255, 0.75)';
-    const iconR = 4.5;
-    const gap = 4;
     ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = color;
-    // `|| 0` turns -0 into 0.
-    const y = String(Math.round(player.pos.y) || 0);
-    const x = String(Math.round(player.pos.x) || 0);
-    ctx.fillText(y, right, cy);
-    const iconX = right - ctx.measureText(y).width - gap - iconR;
-    drawPositionIcon(ctx, iconX, cy, iconR, color);
-    ctx.fillText(x, iconX - iconR - gap, cy);
+    ctx.fillStyle = 'rgba(127, 216, 255, 0.75)';
+    ctx.fillText(formatPosition(player.pos.x, player.pos.y), right, cy);
   }
 
   private drawMatter(ctx: CanvasRenderingContext2D, amount: number, x: number, cy: number): void {

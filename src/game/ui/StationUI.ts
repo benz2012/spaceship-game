@@ -7,7 +7,7 @@ import { RepairOutpost } from '../world/RepairOutpost';
 import { SpaceStation } from '../world/SpaceStation';
 import type { DockableStation } from '../world/Station';
 import { costEntries, type Cost } from '../world/Wallet';
-import { POSITION_ICON_SVG } from '../render/positionIcon';
+import { formatPosition } from '../render/position';
 import { SheetDrag } from './SheetDrag';
 import './station-ui.css';
 
@@ -155,12 +155,9 @@ export class StationUI {
         <div>
           <h2>${esc(station.name)}${licensed ? '<span class="licensed-badge">Licensed</span>' : ''}</h2>
           <p class="sheet-desc">${esc(station.description)}</p>
-          <p class="sheet-coords" aria-label="Position ${num(station.pos.x)}, ${num(station.pos.y)}">${num(station.pos.x)}${POSITION_ICON_SVG}${num(station.pos.y)}</p>
+          <p class="sheet-coords" aria-label="Position ${num(station.pos.x)}, ${num(station.pos.y)}">${formatPosition(station.pos.x, station.pos.y)}</p>
         </div>
-        <div class="sheet-balance" aria-label="Your Matter: ${matter}">
-          <span class="balance-label">Your Matter</span>
-          <span class="balance-amount">${MATTER_ICON}${matter}</span>
-        </div>
+        ${this.renderHeaderAside(station, matter)}
       </header>
       ${this.renderServices(station, licensed)}`;
   }
@@ -177,25 +174,28 @@ export class StationUI {
           .map((def) => this.renderUpgrade(def, licensed))
           .join('')}
       </ul>`;
-    if (station instanceof RepairOutpost) return this.renderRepair(station);
     return '';
   }
 
-  /** One compact line: the trade rate, and what the crew is doing right now. */
-  private renderRepair(outpost: RepairOutpost): string {
-    const health = this.player.health;
-    const matter = this.player.wallet?.get('matter') ?? 0;
-    const heal = num(outpost.stats.get('healthPerMatter'));
-    let status: string;
-    let state: string;
-    if (health.current >= health.max) [status, state] = ['Hull full', 'idle'];
-    else if (matter < 1) [status, state] = ['No Matter', 'blocked'];
-    else [status, state] = ['Repairing', 'active'];
+  /**
+   * Top-right of the header: your Matter at a space station (you shop there);
+   * the trade rate, stacked, at a repair outpost.
+   */
+  private renderHeaderAside(station: DockableStation, matter: number): string {
+    if (station instanceof RepairOutpost) {
+      const heal = num(station.stats.get('healthPerMatter'));
+      return `
+        <div class="trade-rate" aria-label="1 Matter for ${heal} hull">
+          <span class="trade-from">${MATTER_ICON}1</span>
+          <span class="trade-arrow" aria-hidden="true">↓</span>
+          <span class="trade-to">${heal} <small>hull</small></span>
+        </div>`;
+    }
     return `
-      <div class="trade-row">
-        <span class="trade-rate">${MATTER_ICON}1 <span class="trade-arrow">→</span> ${heal} hull</span>
-        <span class="service-status ${state}">${status}</span>
-      </div>`;
+        <div class="sheet-balance" aria-label="Your Matter: ${matter}">
+          <span class="balance-label">Your Matter</span>
+          <span class="balance-amount">${MATTER_ICON}${matter}</span>
+        </div>`;
   }
 
   private renderLicense(station: SpaceStation): string {
