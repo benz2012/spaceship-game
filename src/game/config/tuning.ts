@@ -29,7 +29,7 @@ export const REPAIR_OUTPOST = {
 /** Dock inside the circle to open the station's sheet (upgrades etc.). */
 export const SPACE_STATION = {
   id: 'adiaphoron',
-  name: 'Adiaphoron',
+  name: 'Adiaphoron Station',
   description: `Independent waypoint on the edge of ${ZONE_NAME}. The yard crews refit any hull that can pay in Matter.`,
   position: { x: 20, y: 40 },
   radius: 4,

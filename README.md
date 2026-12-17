@@ -41,7 +41,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   for hull at the rate shown on its label. It's dockable too: the hint opens a
   short sheet with its trade rate. After being
   destroyed you respawn at (0, 0) with 1 hull, so this is how you heal.
-- **Adiaphoron** at (20, 40): fly into its circle to dock. A hint appears at
+- **Adiaphoron Station** at (20, 40): fly into its circle to dock. A hint appears at
   the bottom; tap it to open the station sheet, and swipe the sheet down (or tap
   outside it) to close. Upgrades are locked until you buy the station's one-time
   Docking License (5 Matter). It sells ship upgrades only (weapons are separate
