@@ -17,11 +17,20 @@ export interface UpgradeDefinition {
   readonly target: { readonly kind: 'ship'; readonly stat: ShipStatKey };
   /** How to show the stat's value, e.g. "4.8 u/s". */
   readonly unit: string;
+  /** Turns the raw stat into the number shown (defaults to the stat itself). */
+  readonly display?: (statValue: number) => number;
   readonly levels: readonly UpgradeLevel[];
 }
 
 /** Five +0.8 steps take the starting 4 u/s back to 8 u/s. */
 const thrusterStep = { op: 'add', value: 0.8 } as const;
+/** Five +1 steps take acceleration from 4 to 9 (see `display` for what that means). */
+const accelStep = { op: 'add', value: 1 } as const;
+/**
+ * Seconds from a standstill to 90% of top speed. Speed eases toward the
+ * target exponentially at `acceleration` per second, so that's ln(10) / rate.
+ */
+const secondsToTopSpeed = (acceleration: number): number => Math.log(10) / acceleration;
 /** Five -0.25 steps take the turn radius from 2 u down to 0.75 u. */
 const maneuverStep = { op: 'add', value: -0.25 } as const;
 /** Five +0.5 steps take pickup reach from 1.5 u to 4 u. */
@@ -43,6 +52,21 @@ export const UPGRADES = {
       { cost: { matter: 8 }, modifier: thrusterStep },
       { cost: { matter: 12 }, modifier: thrusterStep },
       { cost: { matter: 16 }, modifier: thrusterStep },
+    ],
+  },
+  injectors: {
+    id: 'injectors',
+    name: 'Ion Injectors',
+    description: 'Reach top speed faster.',
+    target: { kind: 'ship', stat: 'acceleration' },
+    unit: 's to top speed',
+    display: secondsToTopSpeed,
+    levels: [
+      { cost: { matter: 3 }, modifier: accelStep },
+      { cost: { matter: 5 }, modifier: accelStep },
+      { cost: { matter: 8 }, modifier: accelStep },
+      { cost: { matter: 12 }, modifier: accelStep },
+      { cost: { matter: 16 }, modifier: accelStep },
     ],
   },
   maneuvering: {

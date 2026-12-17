@@ -20,6 +20,9 @@ const THRUSTER_ICON =
 const HULL_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.5v6c0 4.6-3.1 8.4-7.5 10-4.4-1.6-7.5-5.4-7.5-10v-6L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v7M8.5 11.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const INJECTOR_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13.5h6L10 22l9-12h-6.5L13 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
 const MANEUVER_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-7 4-12 12-12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.5 3.8 17.2 7l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/></svg>';
 
@@ -29,6 +32,7 @@ const MAGNET_ICON =
 /** Card icon per upgrade id. */
 const UPGRADE_ICONS: Record<string, string> = {
   thrusters: THRUSTER_ICON,
+  injectors: INJECTOR_ICON,
   maneuvering: MANEUVER_ICON,
   hull: HULL_ICON,
   magnet: MAGNET_ICON,
@@ -226,7 +230,10 @@ export class StationUI {
     const level = this.upgrades.level(def);
     const max = def.levels.length;
     const next = this.upgrades.next(def);
-    const { current, next: after } = this.upgrades.preview(def);
+    const shown = def.display ?? ((v: number) => v);
+    const raw = this.upgrades.preview(def);
+    const current = shown(raw.current);
+    const after = raw.next === null ? null : shown(raw.next);
     const pips = def.levels.map((_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
     const stat =
       after === null

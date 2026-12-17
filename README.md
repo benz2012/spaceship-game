@@ -47,6 +47,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   Docking License (5 Matter). It sells ship upgrades only (weapons are separate
   items), five levels each:
   - Thrusters: top speed 4 → 8 u/s.
+  - Ion Injectors: acceleration 4 → 9, i.e. 0.58 s → 0.26 s to reach top speed.
   - Maneuvering Jets: turn radius 2 → 0.75 u.
   - Hull Plating: +1 max hull per level, and fills it too (8/10 → 9/11).
   - Matter Magnet: pickup reach 1.5 → 4 u.
