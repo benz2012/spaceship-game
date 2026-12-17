@@ -45,12 +45,12 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   the bottom; tap it to open the station sheet, and swipe the sheet down (or tap
   outside it) to close. Upgrades are locked until you buy the station's one-time
   Docking License (5 Matter). It sells ship upgrades only (weapons are separate
-  items), five levels each:
-  - Thrusters: top speed 4 → 8 u/s.
-  - Ion Injectors: acceleration 4 → 9, i.e. 0.58 s → 0.26 s to reach top speed.
-  - Maneuvering Jets: turn radius 2 → 0.75 u.
-  - Hull Plating: +1 max hull per level, and fills it too (8/10 → 9/11).
-  - Matter Magnet: pickup reach 1.5 → 4 u.
+  items):
+  - Thrusters: top speed 4 → 8 units/sec (5 levels).
+  - Ion Injectors: 1 sec → 0.26 sec to reach top speed (acceleration 2.3 → 8.8; 5 levels).
+  - Maneuvering Jets: turn radius 1.5 → 0.5 units (4 levels).
+  - Hull Plating: +1 max hull per level, and fills it too (8/10 → 9/11; 5 levels).
+  - Matter Magnet: pickup reach 0.5 → 2.5 units (4 levels).
 - **Turning** is limited by the `turnRadius` stat: the tightest circle the ship
   can fly at top speed (slower is tighter). Pulling the stick backwards also
   brakes, so U-turns don't need a huge loop. The nose follows the direction of
