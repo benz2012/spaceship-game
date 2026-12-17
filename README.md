@@ -39,7 +39,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 - The starting zone is **Outlaw Territory**.
 - **Repair Outpost** at (0, 5): park inside the green circle to trade Matter
   for hull at the rate shown on its label. It's dockable too: the hint opens a
-  sheet with the outpost's info and a live Hull Repair status. After being
+  short sheet with the trade rate and whether it's repairing right now. After being
   destroyed you respawn at (0, 0) with 1 hull, so this is how you heal.
 - **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
   at the bottom; tap it to open the station sheet, and swipe the sheet down (or
@@ -51,7 +51,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   10–26.5 units out (`ENEMY_FIELD`). Their turrets track you, and their name
   shows above them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
-  destroyed (120 s for the Outlaw Sentry; set per ship type in `config/ships.ts`).
+  destroyed (240 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).
@@ -99,6 +99,7 @@ src/game/
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
+    positionIcon.ts       Mini map-grid icon used as the separator in "x ⌖ y" position readouts
     stations.ts           Station visuals (repair outpost, its price label, minimap marker)
     spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
     Starfield.ts          Parallax background

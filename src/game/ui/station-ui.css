@@ -154,6 +154,9 @@
   opacity: 0.8;
 }
 .sheet-coords {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin: 0;
   font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
   color: rgba(var(--ui-accent-rgb), 0.75);
@@ -352,12 +355,29 @@
   color: var(--ui-mint);
 }
 
-/* Repair outpost: a status readout instead of a buy button. */
-.upgrade-desc .matter-icon {
-  width: 12px;
-  height: 12px;
-  vertical-align: -2px;
-  margin-right: 1px;
+/* Repair outpost: one line with the trade rate and a live status. */
+.trade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--ui-accent-rgb), 0.25);
+}
+.trade-rate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.trade-rate .matter-icon {
+  width: 16px;
+  height: 16px;
+}
+.trade-arrow {
+  opacity: 0.6;
 }
 .service-status {
   flex: none;
@@ -386,4 +406,10 @@
   50% {
     opacity: 0.55;
   }
+}
+
+.position-icon {
+  width: 11px;
+  height: 11px;
+  flex: none;
 }

@@ -20,8 +20,7 @@ export const REPAIR_OUTPOST = {
   id: 'repair-outpost',
   name: 'Repair Outpost',
   description:
-    `Kept running by some of the more congenial outlaws of ${ZONE_NAME}. ` +
-    'No papers, no questions: drift inside the ring and the crew patches your hull for Matter, one plate at a time.',
+    `Kept running by some of the more congenial outlaws of ${ZONE_NAME}. No papers, no questions.`,
   position: { x: 0, y: 5 },
   radius: 2,
   stats: { matterPerSecond: 1, healthPerMatter: 1 },
