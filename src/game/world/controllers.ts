@@ -2,7 +2,11 @@ import { headingOf, length, sub } from '../core/math';
 import type { Input } from '../engine/Input';
 import type { Ship, ShipController } from './Ship';
 
-/** Flies the ship from the joystick / keyboard; the nose follows the stick. */
+/**
+ * Flies the ship from the joystick / keyboard. The nose points where the ship
+ * is actually going (which lags the stick by the turn radius), or at the
+ * stick while nearly stopped.
+ */
 export class PlayerController implements ShipController {
   constructor(private readonly input: Input) {}
 
@@ -10,7 +14,8 @@ export class PlayerController implements ShipController {
     const axis = this.input.axis();
     // Input is in screen space (y down); the world is y up.
     ship.throttle = { x: axis.x, y: -axis.y };
-    ship.desiredHeading = length(ship.throttle) > 0 ? headingOf(ship.throttle) : null;
+    if (length(ship.vel) > 0.3) ship.desiredHeading = headingOf(ship.vel);
+    else ship.desiredHeading = length(ship.throttle) > 0 ? headingOf(ship.throttle) : null;
   }
 }
 

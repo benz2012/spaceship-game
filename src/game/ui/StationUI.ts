@@ -20,8 +20,19 @@ const THRUSTER_ICON =
 const HULL_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.5v6c0 4.6-3.1 8.4-7.5 10-4.4-1.6-7.5-5.4-7.5-10v-6L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v7M8.5 11.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const MANEUVER_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-7 4-12 12-12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.5 3.8 17.2 7l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/></svg>';
+
+const MAGNET_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8a6 6 0 0 0 12 0V4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8h3M15 8h3M9 4v8a3 3 0 0 0 6 0V4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
 /** Card icon per upgrade id. */
-const UPGRADE_ICONS: Record<string, string> = { thrusters: THRUSTER_ICON, hull: HULL_ICON };
+const UPGRADE_ICONS: Record<string, string> = {
+  thrusters: THRUSTER_ICON,
+  maneuvering: MANEUVER_ICON,
+  hull: HULL_ICON,
+  magnet: MAGNET_ICON,
+};
 
 const LICENSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 16.2c.7-1.6 1.8-2.3 3.2-2.3s2.5.7 3.2 2.3M14 10h4M14 13.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -30,7 +41,7 @@ const LOCK_ICON =
   '<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const num = (n: number): string => String(Number(n.toFixed(1)));
+const num = (n: number): string => String(Number(n.toFixed(2)));
 const price = (cost: Cost): string =>
   costEntries(cost)
     .map(([, amount]) => `${MATTER_ICON}<span>${amount}</span>`)

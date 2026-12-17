@@ -1,5 +1,5 @@
 import { Health } from '../core/Health';
-import { add, angleDiff, clamp, damp, length, lerp, scale, vec, type Vec2 } from '../core/math';
+import { add, angleDiff, clamp, damp, fromHeading, headingOf, length, lerp, scale, vec, type Vec2 } from '../core/math';
 import { Stats } from '../core/Stats';
 import type { Hull } from '../render/hulls';
 import type { LootTable } from './loot';
@@ -13,9 +13,18 @@ export type Faction = 'player' | 'hostile';
  * maxHealth: hit points. maxSpeed: units/s. acceleration / deceleration:
  * how quickly velocity eases toward the throttle while it's held / released
  * (per second). turnRate: how quickly the nose swings toward its desired heading.
+ * turnRadius: radius (units) of the tightest circle the ship can fly at top
+ * speed; slower ships turn tighter. 0 = turns instantly.
  * magnetRange: extra reach (units, beyond touching) at which pickups get pulled in.
  */
-export type ShipStatKey = 'maxHealth' | 'maxSpeed' | 'acceleration' | 'deceleration' | 'turnRate' | 'magnetRange';
+export type ShipStatKey =
+  | 'maxHealth'
+  | 'maxSpeed'
+  | 'acceleration'
+  | 'deceleration'
+  | 'turnRate'
+  | 'turnRadius'
+  | 'magnetRange';
 
 /**
  * Decides what a ship wants to do each step by setting `throttle` and
@@ -158,13 +167,32 @@ export class Ship {
     const amp = length(this.throttle);
     const maxSpeed = this.stats.get('maxSpeed');
     const t = damp(this.stats.get(amp > 0 ? 'acceleration' : 'deceleration'), dt);
-    this.vel = {
-      x: lerp(this.vel.x, this.throttle.x * maxSpeed, t),
-      y: lerp(this.vel.y, this.throttle.y * maxSpeed, t),
-    };
+    let speed = length(this.vel);
+    let direction = speed > 0 ? headingOf(this.vel) : 0;
+    let targetSpeed = amp * maxSpeed;
+
+    if (amp > 0) {
+      const want = headingOf(this.throttle);
+      if (speed < 0.05) {
+        direction = want; // from (nearly) rest, set off in any direction
+      } else {
+        // Swing the direction of travel toward the stick, no faster than
+        // the turn radius allows: angular rate = top speed / radius.
+        const diff = angleDiff(direction, want);
+        const radius = this.stats.get('turnRadius');
+        const maxTurn = radius > 0 ? (maxSpeed / radius) * dt : Math.PI;
+        direction += clamp(diff, -maxTurn, maxTurn);
+        // Asking to go backwards also brakes, from full speed at a 90° turn
+        // to a full stop when reversing, so U-turns don't need a huge loop.
+        const away = Math.abs(diff) - Math.PI / 2;
+        if (away > 0) targetSpeed *= Math.cos(away);
+      }
+    }
+    speed = lerp(speed, targetSpeed, t);
+    this.vel = scale(fromHeading(direction), speed);
     // Exponential easing never quite reaches zero; settle fully so the
     // starfield comes to a dead stop.
-    if (amp === 0 && length(this.vel) < 0.05) this.vel = vec();
+    if (amp === 0 && speed < 0.05) this.vel = vec();
     this.pos = add(this.pos, scale(this.vel, dt));
     this.thrust = lerp(this.thrust, amp, damp(12, dt));
 

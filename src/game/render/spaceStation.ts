@@ -55,7 +55,8 @@ const layoutFor = (station: SpaceStation): StationLayout => {
     windows,
     pylons: [0.25, 0.75, 1.25, 1.75].map((k) => k * Math.PI),
     solar: [{ heading: 0.55 * Math.PI }, { heading: 1.55 * Math.PI }],
-    dishHeading: 1.1 * Math.PI,
+    // North-east, away from the name plate under the station.
+    dishHeading: 0.32 * Math.PI,
     towerHeading: 0.08 * Math.PI,
     containers,
     shuttles,

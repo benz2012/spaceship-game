@@ -41,12 +41,19 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   for hull at the rate shown on its label. It's dockable too: the hint opens a
   short sheet with its trade rate. After being
   destroyed you respawn at (0, 0) with 1 hull, so this is how you heal.
-- **Halcyon Station** at (20, 40): fly into its circle to dock. A hint appears
-  at the bottom; tap it to open the station sheet, and swipe the sheet down (or
-  tap outside it) to close. Upgrades are locked until you buy the station's
-  one-time Docking License (5 Matter). Hull Plating adds 1 max hull per level
-  and fills it too (8/10 → 9/11). Thrusters takes top speed from 4 back up to 8 u/s in
-  five steps.
+- **Adiaphoron** at (20, 40): fly into its circle to dock. A hint appears at
+  the bottom; tap it to open the station sheet, and swipe the sheet down (or tap
+  outside it) to close. Upgrades are locked until you buy the station's one-time
+  Docking License (5 Matter). It sells ship upgrades only (weapons are separate
+  items), five levels each:
+  - Thrusters: top speed 4 → 8 u/s.
+  - Maneuvering Jets: turn radius 2 → 0.75 u.
+  - Hull Plating: +1 max hull per level, and fills it too (8/10 → 9/11).
+  - Matter Magnet: pickup reach 1.5 → 4 u.
+- **Turning** is limited by the `turnRadius` stat: the tightest circle the ship
+  can fly at top speed (slower is tighter). Pulling the stick backwards also
+  brakes, so U-turns don't need a huge loop. The nose follows the direction of
+  travel.
 - **Outlaw Sentries** are free-floating gun platforms scattered in a ring
   10–26.5 units out (`ENEMY_FIELD`). Their turrets track you, and their name
   shows above them when you get close (`name` in `config/ships.ts`).
