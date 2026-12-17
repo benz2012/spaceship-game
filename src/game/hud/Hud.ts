@@ -25,6 +25,9 @@ const WEAPON_R = 28;
  * of a right-handed thumb.
  */
 export class Hud {
+  /** Where the avatar was last drawn (CSS px); tapping it opens settings. */
+  avatar = { x: 0, y: 0, r: 0 };
+
   /** For the "just collected" pulse on the Matter counter. */
   private shownMatter = 0;
   private matterPulseUntil = 0;
@@ -67,6 +70,7 @@ export class Hud {
 
     const avatarR = 21;
     const avatarX = x + 9 + avatarR;
+    this.avatar = { x: avatarX, y: y + PANEL_H / 2, r: avatarR };
     drawAvatar(ctx, player, avatarX, y + PANEL_H / 2, avatarR);
 
     // Health: label + numbers, then the bar, then the position readout.

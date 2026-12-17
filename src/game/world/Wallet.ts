@@ -14,6 +14,16 @@ export class Wallet {
     return this.balances[currency];
   }
 
+  /** Sets a balance directly (loading a save). */
+  set(currency: Currency, amount: number): void {
+    this.balances[currency] = amount;
+  }
+
+  /** All balances, e.g. for saving. */
+  all(): Readonly<Record<Currency, number>> {
+    return { ...this.balances };
+  }
+
   add(currency: Currency, amount: number): void {
     this.balances[currency] += amount;
   }

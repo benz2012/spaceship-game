@@ -60,6 +60,12 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   shows above them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
   destroyed (204 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
+- **Saving** is automatic, to this device's localStorage: every 5 s and
+  whenever the page is hidden or closed. It keeps your position, hull, Matter,
+  upgrades, licenses, which enemies are down (and how long until they return)
+  and loot still floating. Respawn timers count game time, so they pause while
+  the game is closed. Tap your avatar (top-left) for Settings, where **Reset
+  game** (tap twice) wipes the save.
 
 HUD: status panel top-left (pilot, hull, Matter, position), weapon buttons top-right,
 minimap bottom-left (bottom-right is left free for a right-handed thumb).
@@ -114,8 +120,12 @@ src/game/
   progression/
     Upgrades.ts           Purchased upgrade levels; buying spends Matter and adds stat modifiers
     Licenses.ts           Station docking licenses bought with Matter (gate each station's upgrades)
+  save/
+    SaveData.ts           Versioned save format + validation of loaded JSON
+    SaveStore.ts          localStorage load / save / clear (best-effort, never throws)
   ui/                     HTML overlays (for menus that need scrolling and buttons)
     StationUI.ts          Docked hint + slide-up station sheet with license and upgrades
+    SettingsUI.ts         Top sheet opened from the HUD avatar; Reset game
     SheetDrag.ts          Swipe-down-to-close gesture for the sheet (touch and mouse)
     station-ui.css        Neon styling to match the canvas HUD
   hud/                    Screen-space UI

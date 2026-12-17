@@ -1,6 +1,7 @@
 import {
   CAMERA,
   ENEMY_FIELD,
+  PICKUPS,
   PLAYER_SPAWN,
   REPAIR_OUTPOST,
   RESPAWN_FREEZE_SECONDS,
@@ -18,15 +19,20 @@ import { Licenses } from './progression/Licenses';
 import { Upgrades } from './progression/Upgrades';
 import { Starfield } from './render/Starfield';
 import { WorldRenderer } from './render/WorldRenderer';
+import { homeKey, SAVE_VERSION, type SaveData } from './save/SaveData';
+import { SaveStore } from './save/SaveStore';
+import { SettingsUI } from './ui/SettingsUI';
 import { FloatingText, WarpIn } from './world/effects';
 import { ringField } from './world/enemyField';
 import { dropLoot } from './world/loot';
+import { Pickup } from './world/Pickup';
 import { RepairOutpost } from './world/RepairOutpost';
 import { isDockable } from './world/Station';
 import type { Ship } from './world/Ship';
 import { createPlayerShip, createSentry } from './world/shipFactory';
 import { SpaceStation } from './world/SpaceStation';
 import { StationUI } from './ui/StationUI';
+import type { Currency } from './world/Wallet';
 import { World } from './world/World';
 
 /** Top-level game: builds the world, wires systems together, applies game rules. */
@@ -44,6 +50,14 @@ export class Game {
   readonly upgrades: Upgrades;
   readonly licenses: Licenses;
   private readonly stationUI: StationUI;
+  private readonly settingsUI: SettingsUI;
+  /** Every enemy built from config, alive or not, so saves can refer to them. */
+  private readonly enemies: Ship[] = [];
+  /** Destroyed enemies → world time they come back. */
+  private readonly respawnAt = new Map<Ship, number>();
+  private readonly saves = new SaveStore();
+  /** Off once the save has been wiped, so nothing re-saves before the reload. */
+  private savingEnabled = true;
 
   constructor(canvas: HTMLCanvasElement) {
     this.screen = new Screen(canvas);
@@ -54,7 +68,11 @@ export class Game {
 
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
-    for (const position of ringField(ENEMY_FIELD)) this.world.addShip(createSentry(position));
+    for (const position of ringField(ENEMY_FIELD)) {
+      const enemy = createSentry(position);
+      this.enemies.push(enemy);
+      this.world.addShip(enemy);
+    }
     this.world.addStation(
       new RepairOutpost(
         REPAIR_OUTPOST.id,
@@ -115,11 +133,7 @@ export class Game {
     // Rule: ships with a respawn time come back at full health where they started.
     this.world.events.on('shipDestroyed', ({ ship }) => {
       if (ship === this.player || ship.respawnSeconds === null) return;
-      this.world.scheduler.after(ship.respawnSeconds, () => {
-        ship.respawn(ship.home, 0, ship.health.max);
-        this.world.addShip(ship);
-        this.world.addEffect(new WarpIn(ship.pos, '#ffb347', ship.radius * 2));
-      });
+      this.scheduleRespawn(ship, ship.respawnSeconds);
     });
 
     // Rule: when the player is destroyed, respawn at spawn, frozen for a while.
@@ -130,6 +144,20 @@ export class Game {
       this.camera.panTo(PLAYER_SPAWN, CAMERA.respawnPanDelay, this.camera.panDurationTo(PLAYER_SPAWN));
     });
 
+    // Settings (top sheet, opened from the avatar) can wipe the save.
+    this.settingsUI = new SettingsUI(() => this.resetGame());
+
+    // Saving: restore what was there, then keep it up to date. Autosave runs
+    // on a timer and whenever the page is hidden or closed (switching apps,
+    // reloading), which is the moment mobile browsers may discard the tab.
+    const saved = this.saves.load();
+    if (saved) this.applySave(saved);
+    window.setInterval(() => this.save(), 5000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.save();
+    });
+    window.addEventListener('pagehide', () => this.save());
+
     this.loop = new Loop(
       (dt) => this.update(dt),
       () => this.render(),
@@ -138,6 +166,79 @@ export class Game {
 
   start(): void {
     this.loop.start();
+  }
+
+  /** Brings a destroyed enemy back at its home after `seconds` of game time. */
+  private scheduleRespawn(ship: Ship, seconds: number): void {
+    this.respawnAt.set(ship, this.world.time + seconds);
+    this.world.scheduler.after(seconds, () => {
+      this.respawnAt.delete(ship);
+      ship.respawn(ship.home, 0, ship.health.max);
+      this.world.addShip(ship);
+      this.world.addEffect(new WarpIn(ship.pos, '#ffb347', ship.radius * 2));
+    });
+  }
+
+  /** The current game as plain JSON-ready data. */
+  toSave(): SaveData {
+    const p = this.player;
+    return {
+      version: SAVE_VERSION,
+      savedAt: new Date().toISOString(),
+      player: {
+        pos: { ...p.pos },
+        heading: p.heading,
+        health: p.health.current,
+        wallet: p.wallet?.all() ?? {},
+      },
+      upgrades: this.upgrades.snapshot(),
+      licenses: this.licenses.list(),
+      respawning: [...this.respawnAt].map(([ship, at]) => ({
+        home: { ...ship.home },
+        seconds: Math.max(0, at - this.world.time),
+      })),
+      pickups: this.world.pickups
+        .filter((k) => k.alive)
+        .map((k) => ({ currency: k.currency, amount: k.amount, pos: { ...k.pos } })),
+    };
+  }
+
+  /** Puts a freshly built game into the saved state. */
+  private applySave(data: SaveData): void {
+    const p = this.player;
+    // Upgrades first: they change max hull, which caps the health set below.
+    this.upgrades.restore(data.upgrades);
+    this.licenses.restore(data.licenses);
+    for (const [currency, amount] of Object.entries(data.player.wallet))
+      p.wallet?.set(currency as Currency, amount);
+    p.pos = { ...data.player.pos };
+    p.heading = data.player.heading;
+    p.health.set(Math.max(1, data.player.health));
+    this.camera.snapTo(p.pos);
+
+    const byHome = new Map(this.enemies.map((e) => [homeKey(e.home), e]));
+    for (const { home, seconds } of data.respawning) {
+      const enemy = byHome.get(homeKey(home));
+      if (!enemy) continue; // the enemy layout changed since this save
+      enemy.alive = false;
+      this.scheduleRespawn(enemy, seconds);
+    }
+    this.world.ships = this.world.ships.filter((s) => s.alive);
+
+    for (const k of data.pickups) {
+      this.world.addPickup(new Pickup(k.currency, k.amount, PICKUPS[k.currency].radius, { ...k.pos }, { x: 0, y: 0 }));
+    }
+  }
+
+  private save(): void {
+    if (this.savingEnabled) this.saves.save(this.toSave());
+  }
+
+  /** Wipes the save and starts over from a fresh page. */
+  private resetGame(): void {
+    this.savingEnabled = false;
+    this.saves.clear();
+    window.location.reload();
   }
 
   private update(dt: number): void {
@@ -154,5 +255,6 @@ export class Game {
     this.worldRenderer.render(ctx, this.world, this.player);
     this.input.joystick.render(ctx);
     this.hud.render(ctx, this.world, this.player);
+    this.settingsUI.placeButton(this.hud.avatar);
   }
 }

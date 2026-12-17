@@ -1,4 +1,4 @@
-import type { UpgradeDefinition, UpgradeLevel } from '../config/upgrades';
+import { UPGRADES, type UpgradeDefinition, type UpgradeLevel } from '../config/upgrades';
 import type { Ship } from '../world/Ship';
 
 /**
@@ -36,6 +36,27 @@ export class Upgrades {
     if (gained > 0) this.ship.health.heal(gained);
     this.levels.set(def.id, this.level(def) + 1);
     return true;
+  }
+
+  /** Purchased levels by upgrade id, e.g. for saving. */
+  snapshot(): Record<string, number> {
+    return Object.fromEntries(this.levels);
+  }
+
+  /**
+   * Re-applies saved levels without paying (loading a save). Unknown ids are
+   * skipped and levels are capped, so a save survives catalog changes.
+   */
+  restore(levels: Readonly<Record<string, number>>): void {
+    const catalog = UPGRADES as Record<string, UpgradeDefinition>;
+    for (const [id, count] of Object.entries(levels)) {
+      const def = catalog[id];
+      if (!def) continue;
+      const n = Math.max(0, Math.min(Math.floor(count), def.levels.length));
+      for (let i = this.level(def); i < n; i++)
+        this.ship.stats.addModifier(def.target.stat, { ...def.levels[i].modifier, source: `upgrade:${def.id}` });
+      this.levels.set(def.id, Math.max(this.level(def), n));
+    }
   }
 
   /** The stat's value now, and what it would be after buying the next level. */

@@ -9,7 +9,8 @@
 
 .station-hint,
 .sheet,
-.sheet-backdrop {
+.sheet-backdrop,
+.avatar-button {
   font-family: system-ui, -apple-system, sans-serif;
   color: var(--ui-text);
 }
@@ -395,4 +396,69 @@
   height: 13px;
   flex: none;
   color: rgba(var(--ui-accent-rgb), 0.95);
+}
+
+/* --- Settings: a sheet from the top, opened from the HUD avatar --- */
+.avatar-button {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.avatar-button:active {
+  background: rgba(var(--ui-accent-rgb), 0.15);
+}
+.avatar-button:focus-visible {
+  outline: 2px solid var(--ui-accent);
+}
+.sheet.from-top {
+  top: 0;
+  bottom: auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 18px 6px;
+  border-top: 0;
+  border-bottom: 1px solid rgba(var(--ui-accent-rgb), 0.55);
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 6px 28px rgba(var(--ui-accent-rgb), 0.18);
+  transform: translateY(-105%);
+}
+.sheet.from-top.open {
+  transform: none;
+}
+.sheet.from-top .sheet-handle {
+  margin: 14px auto 0;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.settings-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.settings-desc {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+button.danger {
+  flex: none;
+  min-width: 120px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 77, 109, 0.6);
+  background: rgba(255, 77, 109, 0.1);
+  color: #ff8fa3;
+  font: 700 13px system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+button.danger.armed {
+  background: #ff4d6d;
+  border-color: #ff4d6d;
+  color: #fff;
 }
