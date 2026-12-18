@@ -67,19 +67,17 @@ export interface TidbitDefinition {
 }
 
 /**
- * Where tidbits never appear: while the player is in the starting area, or
- * at (or right next to) a station, nothing spawns; it waits until they leave.
+ * When tidbits may spawn. Nothing appears while the player is in the starting
+ * area, at (or right next to) a station, or has been sitting still a while
+ * (so idling can't farm them); due spawns wait until that changes.
  */
-export const TIDBIT_QUIET_ZONES = {
+export const TIDBIT_SPAWN_RULES = {
   /** Radius around the player spawn point, units (the enemy ring starts at 10). */
   startAreaRadius: 9,
   /** Extra distance beyond a station's own radius, units. */
   stationMargin: 3,
-  /**
-   * Drifting tidbits' paths stay this far (units) outside the player's gun
-   * range, measured from where the player was when it spawned.
-   */
-  gunRangeMargin: 0.3,
+  /** Seconds of sitting still after which nothing spawns. */
+  maxStillSeconds: 5,
 } as const;
 
 /** Everything that can be spawned on the map. */

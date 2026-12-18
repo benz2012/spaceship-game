@@ -24,9 +24,10 @@ import { SaveStore } from './save/SaveStore';
 import { SettingsUI } from './ui/SettingsUI';
 import { Explosion, FloatingText, WarpIn } from './world/effects';
 import { ringField } from './world/enemyField';
-import { TIDBIT_QUIET_ZONES, TIDBITS, type TidbitDefinition } from './config/tidbits';
+import { TIDBIT_SPAWN_RULES, TIDBITS, type TidbitDefinition } from './config/tidbits';
 import { distance } from './core/math';
 import { dropLoot } from './world/loot';
+import { PlayerActivity } from './world/PlayerActivity';
 import { TidbitSpawner } from './world/TidbitSpawner';
 import { Pickup } from './world/Pickup';
 import { RepairOutpost } from './world/RepairOutpost';
@@ -59,6 +60,8 @@ export class Game {
   /** Destroyed enemies → world time they come back. */
   private readonly respawnAt = new Map<Ship, number>();
   private readonly saves = new SaveStore();
+  /** Time-based facts about the player (idle time etc.). */
+  readonly activity: PlayerActivity;
   /** One per tidbit kind; keeps each topped up on the map. */
   private readonly tidbitSpawners: TidbitSpawner[] = [];
   /** Off once the save has been wiped, so nothing re-saves before the reload. */
@@ -73,6 +76,7 @@ export class Game {
 
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
+    this.activity = new PlayerActivity(this.player);
     for (const position of ringField(ENEMY_FIELD)) {
       const enemy = createSentry(position);
       this.enemies.push(enemy);
@@ -145,13 +149,6 @@ export class Game {
           this.world,
           () => this.camera.viewRect(),
           () => this.tidbitsMaySpawn(),
-          // Drift paths never cross the player's gun reach as it is at spawn,
-          // so sitting still can't farm them: you have to go after one.
-          () => ({
-            center: { ...this.player.pos },
-            radius:
-              Math.max(0, ...this.player.weapons.map((w) => w.range)) + def.radius + TIDBIT_QUIET_ZONES.gunRangeMargin,
-          }),
         ),
       );
     this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
@@ -166,6 +163,7 @@ export class Game {
     // Feedback: any damage the player takes pops a red "-N" over the ship.
     this.world.events.on('shipDamaged', ({ ship, amount }) => {
       if (ship !== this.player || amount <= 0) return;
+      this.activity.damaged();
       this.world.addEffect(new FloatingText(() => ship.pos, `-${Math.round(amount)}`, '#ff4d6d'));
     });
 
@@ -207,11 +205,12 @@ export class Game {
     this.loop.start();
   }
 
-  /** Tidbits stay away from the starting area and from stations (see TIDBIT_QUIET_ZONES). */
+  /** Tidbits wait while the player idles, is in the starting area, or at a station (see TIDBIT_SPAWN_RULES). */
   private tidbitsMaySpawn(): boolean {
     const p = this.player.pos;
-    if (distance(p, PLAYER_SPAWN) <= TIDBIT_QUIET_ZONES.startAreaRadius) return false;
-    return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_QUIET_ZONES.stationMargin);
+    if (this.activity.secondsStill >= TIDBIT_SPAWN_RULES.maxStillSeconds) return false;
+    if (distance(p, PLAYER_SPAWN) <= TIDBIT_SPAWN_RULES.startAreaRadius) return false;
+    return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_SPAWN_RULES.stationMargin);
   }
 
   /** Brings a destroyed enemy back at its home after `seconds` of game time. */
@@ -288,6 +287,7 @@ export class Game {
   }
 
   private update(dt: number): void {
+    this.activity.update(dt);
     for (const spawner of this.tidbitSpawners) spawner.update();
     this.world.update(dt);
     this.camera.follow(this.player.pos, this.player.normalizedVelocity, dt);

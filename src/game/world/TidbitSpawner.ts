@@ -31,8 +31,6 @@ export class TidbitSpawner {
     private readonly view: () => ViewRect,
     /** Whether spawning is allowed right now. */
     private readonly canSpawn: () => boolean,
-    /** A circle drift paths must avoid, read at spawn time (the player's gun reach). */
-    private readonly keepAway: () => KeepAway | undefined = () => undefined,
   ) {
     this.ready = def.count;
     world.events.on('tidbitExpired', ({ tidbit }) => this.replace(tidbit));
@@ -59,7 +57,7 @@ export class TidbitSpawner {
     if (def.spawn.kind === 'fixed') {
       tidbit = new Tidbit(def, { ...def.spawn.position }, { x: 0, y: 0 }, lifetime);
     } else {
-      const { pos, dir } = driftPath(this.view(), def.radius, this.keepAway());
+      const { pos, dir } = driftPath(this.view(), def.radius);
       tidbit = new Tidbit(def, pos, scale(dir, rand(def.spawn.speed[0], def.spawn.speed[1])), lifetime);
     }
     this.mine.add(tidbit);
@@ -67,41 +65,18 @@ export class TidbitSpawner {
   }
 }
 
-/** A circle a drift path must not cross, e.g. the player's gun range. */
-export interface KeepAway {
-  readonly center: Vec2;
-  readonly radius: number;
-}
-
 /**
  * A start point just outside the view and a direction that carries it
- * across: pick a point in the view and a random direction, then back up
- * along that direction until just past the edge. With `keepAway`, only
- * paths whose straight line stays outside that circle are used (tried at
- * random; on a narrow screen that mostly leaves paths along the long side).
+ * across: pick a point in the middle part of the view and a random
+ * direction, then back up along that direction until just past the edge.
  */
-export const driftPath = (view: ViewRect, radius: number, keepAway?: KeepAway): { pos: Vec2; dir: Vec2 } => {
+export const driftPath = (view: ViewRect, radius: number): { pos: Vec2; dir: Vec2 } => {
   const { center: c, halfWidth: hw, halfHeight: hh } = view;
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const through = { x: c.x + rand(-0.9, 0.9) * hw, y: c.y + rand(-0.9, 0.9) * hh };
-    const dir = fromHeading(Math.random() * Math.PI * 2);
-    if (keepAway && lineDistance(through, dir, keepAway.center) <= keepAway.radius) continue;
-    // How far back along -dir until we leave the view, per axis.
-    const backX = dir.x > 0 ? (through.x - (c.x - hw)) / dir.x : dir.x < 0 ? (c.x + hw - through.x) / -dir.x : Infinity;
-    const backY = dir.y > 0 ? (through.y - (c.y - hh)) / dir.y : dir.y < 0 ? (c.y + hh - through.y) / -dir.y : Infinity;
-    const back = Math.min(backX, backY) + radius + 0.5;
-    return { pos: { x: through.x - dir.x * back, y: through.y - dir.y * back }, dir };
-  }
-  // The circle covers the view (e.g. a long gun range): skim just past its
-  // edge instead, starting outside the view. It may not be visible.
+  const through = { x: c.x + rand(-0.6, 0.6) * hw, y: c.y + rand(-0.6, 0.6) * hh };
   const dir = fromHeading(Math.random() * Math.PI * 2);
-  const side = { x: -dir.y, y: dir.x };
-  const k = keepAway!;
-  const through = { x: k.center.x + side.x * (k.radius + 0.1), y: k.center.y + side.y * (k.radius + 0.1) };
-  const back = Math.hypot(hw, hh) + Math.hypot(through.x - c.x, through.y - c.y) + radius + 0.5;
+  // How far back along -dir until we leave the view, per axis.
+  const backX = dir.x > 0 ? (through.x - (c.x - hw)) / dir.x : dir.x < 0 ? (c.x + hw - through.x) / -dir.x : Infinity;
+  const backY = dir.y > 0 ? (through.y - (c.y - hh)) / dir.y : dir.y < 0 ? (c.y + hh - through.y) / -dir.y : Infinity;
+  const back = Math.min(backX, backY) + radius + 0.5;
   return { pos: { x: through.x - dir.x * back, y: through.y - dir.y * back }, dir };
 };
-
-/** Distance from `p` to the infinite line through `through` along unit `dir`. */
-const lineDistance = (through: Vec2, dir: Vec2, p: Vec2): number =>
-  Math.abs((p.x - through.x) * dir.y - (p.y - through.y) * dir.x);
