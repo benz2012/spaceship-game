@@ -15,6 +15,9 @@ export class WorldRenderer {
     const cam = this.camera;
     const ppu = cam.pxPerUnit;
 
+    // Scenery on farther-back layers goes behind everything else.
+    for (const t of world.tidbits) if (t.def.parallax < 1) drawTidbit(ctx, t, cam);
+
     for (const station of world.stations) drawStation(ctx, station, cam, world.time);
 
     if (player.active) this.drawRangeRings(ctx, world, player);
@@ -26,7 +29,7 @@ export class WorldRenderer {
       drawMatterBlob(ctx, p.x, p.y, pickup.radius * ppu * grow, pickup.seed, pickup.age);
     }
 
-    for (const t of world.tidbits) drawTidbit(ctx, t, cam);
+    for (const t of world.tidbits) if (t.def.parallax >= 1) drawTidbit(ctx, t, cam);
 
     for (const p of world.projectiles) {
       const head = cam.toScreen(p.pos);

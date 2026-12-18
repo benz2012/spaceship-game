@@ -3,9 +3,9 @@ import type { Tidbit } from '../world/Tidbit';
 
 /** Draws one tidbit by its definition's `look`. */
 export const drawTidbit = (ctx: CanvasRenderingContext2D, t: Tidbit, camera: Camera): void => {
-  const p = camera.toScreen(t.pos);
+  const p = camera.toScreen(t.pos, t.def.parallax);
   ctx.save();
-  ctx.globalAlpha = t.opacity;
+  ctx.globalAlpha = t.opacity * t.def.opacity;
   ctx.translate(p.x, p.y);
   const r = t.radius * camera.pxPerUnit;
   if (t.def.look === 'starship') {
@@ -117,54 +117,20 @@ const drawSatellite = (ctx: CanvasRenderingContext2D, t: Tidbit, r: number): voi
   }
 };
 
-/** A small courier ship, nose up (-y), with twin flickering engines. */
-const drawStarship = (ctx: CanvasRenderingContext2D, t: Tidbit, r: number): void => {
-  // Engine glow behind the nacelles.
-  const flicker = 0.75 + 0.25 * Math.sin(t.age * 31 + t.seed);
-  for (const side of [-1, 1]) {
-    const x = side * r * 0.42;
-    const g = ctx.createRadialGradient(x, r * 0.95, 0, x, r * 0.95, r * 0.45 * flicker);
-    g.addColorStop(0, 'rgba(190, 225, 255, 0.95)');
-    g.addColorStop(1, 'rgba(90, 150, 255, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, r * 0.95, r * 0.45 * flicker, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Nacelles.
-  ctx.fillStyle = '#6f7787';
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.roundRect(side * r * 0.42 - r * 0.13, -r * 0.1, r * 0.26, r * 0.95, r * 0.08);
-    ctx.fill();
-  }
-  // Swept wings joining them to the hull.
-  ctx.fillStyle = '#8c94a3';
+/**
+ * A plain triangle ship, nose up (-y): the same shape as the shuttles around
+ * Adiaphoron (drawn there at r = 4.5 px), scaled to this tidbit's size.
+ */
+const drawStarship = (ctx: CanvasRenderingContext2D, _t: Tidbit, r: number): void => {
+  const k = r / 4.5;
+  ctx.scale(k, k);
+  ctx.fillStyle = '#d6dde8';
   ctx.beginPath();
-  ctx.moveTo(0, -r * 0.35);
-  ctx.lineTo(r * 0.55, r * 0.45);
-  ctx.lineTo(r * 0.55, r * 0.7);
-  ctx.lineTo(-r * 0.55, r * 0.7);
-  ctx.lineTo(-r * 0.55, r * 0.45);
+  ctx.moveTo(0, -4);
+  ctx.lineTo(3, 3);
+  ctx.lineTo(-3, 3);
   ctx.closePath();
   ctx.fill();
-  // Hull.
-  ctx.fillStyle = '#d8dce4';
-  ctx.beginPath();
-  ctx.moveTo(0, -r);
-  ctx.quadraticCurveTo(r * 0.26, -r * 0.4, r * 0.2, r * 0.75);
-  ctx.lineTo(-r * 0.2, r * 0.75);
-  ctx.quadraticCurveTo(-r * 0.26, -r * 0.4, 0, -r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(40, 46, 58, 0.6)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // Livery stripe and cockpit.
-  ctx.fillStyle = '#c8553d';
-  ctx.fillRect(-r * 0.19, r * 0.2, r * 0.38, r * 0.1);
-  ctx.fillStyle = '#5fd0e8';
-  ctx.beginPath();
-  ctx.ellipse(0, -r * 0.45, r * 0.08, r * 0.17, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = '#ff8a3d';
+  ctx.fillRect(-1, 3, 2, 2);
 };

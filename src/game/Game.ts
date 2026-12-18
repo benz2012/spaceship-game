@@ -147,7 +147,7 @@ export class Game {
         new TidbitSpawner(
           def,
           this.world,
-          () => this.camera.viewRect(),
+          () => this.camera.viewRect(def.parallax),
           def.followsSpawnRules ? () => this.tidbitsMaySpawn() : () => true,
         ),
       );

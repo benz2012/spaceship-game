@@ -75,7 +75,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   spawn waits until that changes, so idling can't farm them. Scenery tidbits
   drift past the same way but can't be shot or touched and ignore those rules:
   a **Derelict Satellite** every 40–60 s and a **Passing Ship** every 1.5–2 min
-  (`respawnFrom: 'spawn'`, `followsSpawnRules: false`). Tidbits
+  (`respawnFrom: 'spawn'`, `followsSpawnRules: false`). They're a bit
+  transparent and live on a farther-back parallax layer (`parallax: 0.75`),
+  so they slide by slower as you fly and draw behind everything else. Tidbits
   aren't saved; fresh ones spawn on load.
 - **Targeting** follows each ship's `targetOrder` (`config/ships.ts`): the
   player's gun prefers enemies, then tidbits. The player's blaster leads

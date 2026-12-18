@@ -28,17 +28,24 @@ export class Camera {
     return this.unitPx * this.zoom;
   }
 
-  /** What's on screen right now, in world units: center and half-extents. */
-  viewRect(): { center: Vec2; halfWidth: number; halfHeight: number } {
+  /**
+   * What's on screen right now, in world units: center and half-extents.
+   * `parallax` < 1 gives the view of a farther-back layer (see toScreen).
+   */
+  viewRect(parallax = 1): { center: Vec2; halfWidth: number; halfHeight: number } {
     const ppu = this.pxPerUnit;
-    return { center: { ...this.pos }, halfWidth: this.view.width / 2 / ppu, halfHeight: this.view.height / 2 / ppu };
+    return { center: { x: this.pos.x * parallax, y: this.pos.y * parallax }, halfWidth: this.view.width / 2 / ppu, halfHeight: this.view.height / 2 / ppu };
   }
 
-  toScreen(p: Vec2): Vec2 {
+  /**
+   * @param parallax layer depth: 1 = the world's own layer; less = farther
+   *   back, where the camera appears to move only that fraction as far.
+   */
+  toScreen(p: Vec2, parallax = 1): Vec2 {
     const ppu = this.pxPerUnit;
     return {
-      x: this.view.width / 2 + (p.x - this.pos.x) * ppu,
-      y: this.view.height / 2 - (p.y - this.pos.y) * ppu,
+      x: this.view.width / 2 + (p.x - this.pos.x * parallax) * ppu,
+      y: this.view.height / 2 - (p.y - this.pos.y * parallax) * ppu,
     };
   }
 

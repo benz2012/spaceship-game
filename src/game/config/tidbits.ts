@@ -49,6 +49,15 @@ export interface TidbitDefinition {
   readonly look: 'asteroid' | 'satellite' | 'starship';
   /** Show its name above it when the player is near. Off for pure scenery. */
   readonly nameLabel: boolean;
+  /**
+   * Which layer it lives on: 1 = the player's; less = farther back, so it
+   * slides by slower as you fly and draws behind everything on the player's
+   * layer. Its position is in that layer's own coordinates, so only use < 1
+   * for scenery (no health, no contact).
+   */
+  readonly parallax: number;
+  /** Overall opacity, 0..1. */
+  readonly opacity: number;
   /** Size, world units. */
   readonly radius: number;
   /** Hits from the player's shots to destroy it; null = can't be shot or targeted. */
@@ -98,6 +107,8 @@ export const TIDBITS = {
     name: 'Drifting Asteroid',
     look: 'asteroid',
     nameLabel: true,
+    parallax: 1,
+    opacity: 1,
     radius: 0.22, // about half an Outlaw Sentry
     health: 1,
     loot: { matter: [3, 5] },
@@ -116,6 +127,8 @@ export const TIDBITS = {
     name: 'Derelict Satellite',
     look: 'satellite',
     nameLabel: false,
+    parallax: 0.75,
+    opacity: 0.8,
     radius: 0.18, // about twice the shuttles around Adiaphoron
     health: null,
     loot: {},
@@ -134,6 +147,8 @@ export const TIDBITS = {
     name: 'Passing Ship',
     look: 'starship',
     nameLabel: false,
+    parallax: 0.75,
+    opacity: 0.8,
     radius: 0.18,
     health: null,
     loot: {},
