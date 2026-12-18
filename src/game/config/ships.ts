@@ -19,7 +19,7 @@ export interface ShipBlueprint {
 export const SHIPS = {
   player: {
     name: null,
-    stats: { maxHealth: 10, maxSpeed: 4, acceleration: 2.3, deceleration: 2, turnRate: 10, turnRadius: 1.5, magnetRange: 0.5 },
+    stats: { maxHealth: 10, maxSpeed: 4, accelerationTime: 2.5, deceleration: 2, turnRate: 10, turnRadius: 1.5, magnetRange: 0.5 },
     radius: 0.45,
     weapons: ['pulseBlaster'],
     loot: {},
@@ -28,7 +28,7 @@ export const SHIPS = {
   /** Basic stationary enemy: an anchored gun platform. */
   sentry: {
     name: 'Outlaw Sentry',
-    stats: { maxHealth: 3, maxSpeed: 0, acceleration: 0, deceleration: 0, turnRate: 3, turnRadius: 0, magnetRange: 0 },
+    stats: { maxHealth: 3, maxSpeed: 0, accelerationTime: 0, deceleration: 0, turnRate: 3, turnRadius: 0, magnetRange: 0 },
     radius: 0.45,
     weapons: ['sentryCannon'],
     loot: { matter: [1, 2] },

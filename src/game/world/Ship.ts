@@ -11,9 +11,10 @@ import type { World } from './World';
 export type Faction = 'player' | 'hostile';
 
 /**
- * maxHealth: hit points. maxSpeed: units/s. acceleration / deceleration:
- * how quickly velocity eases toward the throttle while it's held / released
- * (per second). turnRate: how quickly the nose swings toward its desired heading.
+ * maxHealth: hit points. maxSpeed: units/s. accelerationTime: seconds from a
+ * standstill to top speed at full throttle (speed climbs at a steady rate;
+ * 0 = instant). deceleration: how quickly speed eases off when the stick is
+ * released or asks to slow down (per second). turnRate: how quickly the nose swings toward its desired heading.
  * turnRadius: radius (units) of the tightest circle the ship can fly at top
  * speed; slower ships turn tighter. 0 = turns instantly.
  * magnetRange: extra reach (units, beyond touching) at which pickups get pulled in.
@@ -21,7 +22,7 @@ export type Faction = 'player' | 'hostile';
 export type ShipStatKey =
   | 'maxHealth'
   | 'maxSpeed'
-  | 'acceleration'
+  | 'accelerationTime'
   | 'deceleration'
   | 'turnRate'
   | 'turnRadius'
@@ -186,7 +187,6 @@ export class Ship {
   private move(dt: number): void {
     const amp = length(this.throttle);
     const maxSpeed = this.stats.get('maxSpeed');
-    const t = damp(this.stats.get(amp > 0 ? 'acceleration' : 'deceleration'), dt);
     let speed = length(this.vel);
     let direction = speed > 0 ? headingOf(this.vel) : 0;
     let targetSpeed = amp * maxSpeed;
@@ -208,7 +208,15 @@ export class Ship {
         if (away > 0) targetSpeed *= Math.cos(away);
       }
     }
-    speed = lerp(speed, targetSpeed, t);
+    if (speed < targetSpeed) {
+      // Speeding up: a steady climb, so accelerationTime is exactly the time
+      // from a standstill to top speed.
+      const time = this.stats.get('accelerationTime');
+      speed = time > 0 ? Math.min(targetSpeed, speed + (maxSpeed / time) * dt) : targetSpeed;
+    } else {
+      // Slowing down (stick released, eased off, or turning back): ease off.
+      speed = lerp(speed, targetSpeed, damp(this.stats.get('deceleration'), dt));
+    }
     this.vel = scale(fromHeading(direction), speed);
     // Exponential easing never quite reaches zero; settle fully so the
     // starfield comes to a dead stop.

@@ -47,7 +47,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   Docking License (5 Matter). It sells ship upgrades only (weapons are separate
   items):
   - Thrusters: top speed 4 → 8 units/sec (5 levels).
-  - Ion Injectors: 1 sec → 0.26 sec to reach top speed (acceleration 2.3 → 8.8; 5 levels).
+  - Ion Injectors: time to top speed 2.5 → 0.75 sec, -0.35 sec per level (5 levels).
+    Ships set this directly as `accelerationTime` in `config/ships.ts`; speed climbs
+    at a steady rate, so it's exactly the time from a standstill to top speed.
   - Maneuvering Jets: turn radius 1.5 → 0.5 units (4 levels).
   - Hull Plating: +1 max hull per level, and fills it too (8/10 → 9/11; 5 levels).
   - Matter Magnet: pickup reach 0.5 → 2.5 units (4 levels).
