@@ -29,7 +29,7 @@ export interface TimedStatEffect {
 export interface TidbitContact {
   /** Hull damage to the ship (0 for harmless). */
   readonly damage: number;
-  /** Speed (units/s) the tidbit is shoved away with; it eases back to its drift. */
+  /** Extra speed (units/s) the tidbit is shoved away with, on top of being pushed ahead of the ship; eases back to its drift. */
   readonly knockback: number;
   /** Speed (units/s) the ship is nudged back with. 0 = no bump. */
   readonly bump: number;
@@ -60,11 +60,22 @@ export interface TidbitDefinition {
   readonly lifetime: readonly [min: number, max: number] | null;
   /** Seconds the fade-out takes. */
   readonly fadeSeconds: number;
-  /** Seconds until a replacement appears. */
-  readonly respawnSeconds: { readonly afterExpired: number; readonly afterDestroyed: number };
+  /** Seconds until a replacement appears (after it fades out or is destroyed). */
+  readonly respawnSeconds: number;
   /** null = ships pass through it. */
   readonly contact: TidbitContact | null;
 }
+
+/**
+ * Where tidbits never appear: while the player is in the starting area, or
+ * at (or right next to) a station, nothing spawns; it waits until they leave.
+ */
+export const TIDBIT_QUIET_ZONES = {
+  /** Radius around the player spawn point, units (the enemy ring starts at 10). */
+  startAreaRadius: 9,
+  /** Extra distance beyond a station's own radius, units. */
+  stationMargin: 3,
+} as const;
 
 /** Everything that can be spawned on the map. */
 export const TIDBITS = {
@@ -80,7 +91,7 @@ export const TIDBITS = {
     spawn: { kind: 'drift', speed: [1, 2] },
     lifetime: [15, 20],
     fadeSeconds: 1.5,
-    respawnSeconds: { afterExpired: 2, afterDestroyed: 15 },
+    respawnSeconds: 60,
     contact: { damage: 1, knockback: 2.5, bump: 0.6, cooldown: 0.8 },
   },
 } as const satisfies Record<string, TidbitDefinition>;

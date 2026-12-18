@@ -22,9 +22,10 @@ import { WorldRenderer } from './render/WorldRenderer';
 import { homeKey, SAVE_VERSION, type SaveData } from './save/SaveData';
 import { SaveStore } from './save/SaveStore';
 import { SettingsUI } from './ui/SettingsUI';
-import { FloatingText, WarpIn } from './world/effects';
+import { Explosion, FloatingText, WarpIn } from './world/effects';
 import { ringField } from './world/enemyField';
-import { TIDBITS, type TidbitDefinition } from './config/tidbits';
+import { TIDBIT_QUIET_ZONES, TIDBITS, type TidbitDefinition } from './config/tidbits';
+import { distance } from './core/math';
 import { dropLoot } from './world/loot';
 import { TidbitSpawner } from './world/TidbitSpawner';
 import { Pickup } from './world/Pickup';
@@ -138,9 +139,25 @@ export class Game {
     // as it is when they spawn. Shooting one (or picking up a reward-style
     // one) drops its loot.
     for (const def of Object.values(TIDBITS) as TidbitDefinition[])
-      this.tidbitSpawners.push(new TidbitSpawner(def, this.world, () => this.camera.viewRect()));
+      this.tidbitSpawners.push(
+        new TidbitSpawner(
+          def,
+          this.world,
+          () => this.camera.viewRect(),
+          () => this.tidbitsMaySpawn(),
+        ),
+      );
     this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
     this.world.events.on('tidbitConsumed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
+
+    // Feedback: ramming a tidbit kicks up dust and, if it hurt, pops a red "-N".
+    this.world.events.on('tidbitContact', ({ tidbit, ship }) => {
+      const at = { x: (tidbit.pos.x + ship.pos.x) / 2, y: (tidbit.pos.y + ship.pos.y) / 2 };
+      this.world.addEffect(new Explosion(at, '#b8ad9c', 0.35, 0.35));
+      const damage = tidbit.def.contact?.damage ?? 0;
+      if (ship === this.player && damage > 0)
+        this.world.addEffect(new FloatingText(() => ship.pos, `-${damage}`, '#ff4d6d'));
+    });
 
     // Rule: ships with a respawn time come back at full health where they started.
     this.world.events.on('shipDestroyed', ({ ship }) => {
@@ -178,6 +195,13 @@ export class Game {
 
   start(): void {
     this.loop.start();
+  }
+
+  /** Tidbits stay away from the starting area and from stations (see TIDBIT_QUIET_ZONES). */
+  private tidbitsMaySpawn(): boolean {
+    const p = this.player.pos;
+    if (distance(p, PLAYER_SPAWN) <= TIDBIT_QUIET_ZONES.startAreaRadius) return false;
+    return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_QUIET_ZONES.stationMargin);
   }
 
   /** Brings a destroyed enemy back at its home after `seconds` of game time. */

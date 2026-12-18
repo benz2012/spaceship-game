@@ -253,22 +253,28 @@ export class World {
   }
 
   /**
-   * Ships (with a wallet, i.e. the player) flying into a tidbit: it gets
-   * shoved away (easing back to its drift), the ship gets nudged back, and
-   * whatever the tidbit's contact config says happens: damage, buffs/nerfs,
-   * or being picked up. A short cooldown stops one bump from counting twice.
+   * Ships (with a wallet, i.e. the player) flying into a tidbit. Tidbits are
+   * solid: one touching the ship is pushed clear and carried ahead at least
+   * as fast as the ship is moving into it, so the ship can't pass through.
+   * On impact (at most once per cooldown) it's also shoved away (easing back
+   * to its drift), the ship gets nudged back, and whatever the contact config
+   * says happens: damage, buffs/nerfs, or being picked up.
    */
   private resolveTidbitContacts(): void {
     for (const t of this.tidbits) {
       const contact = t.def.contact;
-      if (!contact || !t.alive || t.fading || t.contactCooldown > 0) continue;
+      if (!contact || !t.alive || t.fading) continue;
       for (const ship of this.ships) {
         if (!ship.wallet || !ship.active || !ship.isHitBy(t.pos, t.radius)) continue;
-        t.contactCooldown = contact.cooldown;
         const away = sub(t.pos, ship.pos);
         const n = length(away) > 1e-6 ? normalize(away) : { x: 0, y: 1 };
-        // Push it clear of the ship so they don't stay overlapped.
+        // Push it clear of the ship, and make sure it isn't closing on the ship.
         t.pos = add(ship.pos, scale(n, ship.radius + t.radius));
+        const closing = dot(ship.vel, n) - dot(t.vel, n);
+        if (closing > 0) t.knockVel = add(t.knockVel, scale(n, closing));
+        if (t.contactCooldown > 0) break;
+
+        t.contactCooldown = contact.cooldown;
         t.knockVel = add(t.knockVel, scale(n, contact.knockback));
         if (contact.bump > 0) ship.vel = add(ship.vel, scale(n, -contact.bump));
         this.events.emit('tidbitContact', { tidbit: t, ship });
@@ -299,6 +305,8 @@ export class World {
     this.events.emit('shipDestroyed', { ship });
   }
 }
+
+const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.y * b.y;
 
 /** Removes the part of a ship's velocity heading along `dir`. */
 const cancelToward = (ship: Ship, dir: Vec2): void => {

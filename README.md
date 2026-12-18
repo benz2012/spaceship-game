@@ -68,8 +68,11 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   respawn delays, and what touching one does (damage, knockback, a bump,
   timed buffs/nerfs, or being picked up as a reward). The first is the
   **Drifting Asteroid**: it floats across your view at 1–2 u/s for 15–20 s,
-  then fades and another appears. Shoot it for 3–5 Matter; ramming it costs
-  1 hull and shoves it away. Tidbits aren't saved; fresh ones spawn on load.
+  then fades; a replacement comes 60 s after it fades or is shot. Shoot it for
+  3–5 Matter. It's solid: ramming it costs 1 hull (a red "-1" and a dust puff)
+  and shoves it ahead of you. Nothing spawns while you're in the starting area
+  or at a station (`TIDBIT_QUIET_ZONES`); it waits until you leave. Tidbits
+  aren't saved; fresh ones spawn on load.
 - **Targeting** follows each ship's `targetOrder` (`config/ships.ts`): the
   player's gun prefers enemies, then tidbits. The player's blaster leads
   moving targets; enemy guns don't, so you can still dodge them.

@@ -14,12 +14,13 @@ const rand = (min: number, max: number): number => min + Math.random() * (max - 
 
 /**
  * Keeps `def.count` of one kind of tidbit in the world: spawns them, and
- * when one expires or is destroyed, schedules a replacement after the
- * configured delay.
+ * when one expires or is destroyed, readies a replacement after the
+ * configured delay. Anything ready waits while `canSpawn` says no (the
+ * player is in the starting area or at a station).
  */
 export class TidbitSpawner {
-  /** Alive, plus replacements already scheduled. */
-  private accounted = 0;
+  /** Spawns that are due, waiting for `canSpawn`. */
+  private ready: number;
   /** Tidbits this spawner created, so it only replaces its own. */
   private readonly mine = new Set<Tidbit>();
 
@@ -28,22 +29,25 @@ export class TidbitSpawner {
     private readonly world: World,
     /** The player's current view, read at the moment of each spawn. */
     private readonly view: () => ViewRect,
+    /** Whether spawning is allowed right now. */
+    private readonly canSpawn: () => boolean,
   ) {
-    world.events.on('tidbitExpired', ({ tidbit }) => this.replace(tidbit, def.respawnSeconds.afterExpired));
-    world.events.on('tidbitDestroyed', ({ tidbit }) => this.replace(tidbit, def.respawnSeconds.afterDestroyed));
+    this.ready = def.count;
+    world.events.on('tidbitExpired', ({ tidbit }) => this.replace(tidbit));
+    world.events.on('tidbitDestroyed', ({ tidbit }) => this.replace(tidbit));
   }
 
-  /** Tops the world up to `count`; call every step. */
+  /** Spawns whatever is due, if allowed; call every step. */
   update(): void {
-    while (this.accounted < this.def.count) {
-      this.accounted++;
+    while (this.ready > 0 && this.canSpawn()) {
+      this.ready--;
       this.spawn();
     }
   }
 
-  private replace(tidbit: Tidbit, delay: number): void {
+  private replace(tidbit: Tidbit): void {
     if (!this.mine.delete(tidbit)) return;
-    this.world.scheduler.after(delay, () => this.spawn());
+    this.world.scheduler.after(this.def.respawnSeconds, () => this.ready++);
   }
 
   private spawn(): void {
