@@ -69,10 +69,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   timed buffs/nerfs, or being picked up as a reward). The first is the
   **Drifting Asteroid**: it floats across your view at 1–2 u/s for 15–20 s,
   then fades; a replacement comes 60 s after it fades or is shot. Shoot it for
-  3–5 Matter, but you'll have to chase it: its path never comes within your gun
-  range of where you were when it spawned, so idling can't farm it. It's solid: ramming it costs 1 hull (with a dust puff)
-  and shoves it ahead of you. Nothing spawns while you're in the starting area
-  or at a station (`TIDBIT_QUIET_ZONES`); it waits until you leave. Tidbits
+  3–5 Matter. It's solid: ramming it costs 1 hull (with a dust puff)
+  and shoves it ahead of you. Nothing spawns while you're in the starting area,
+  at a station, or after you've sat still for 5 s (`TIDBIT_SPAWN_RULES`); a due
+  spawn waits until that changes, so idling can't farm them. Tidbits
   aren't saved; fresh ones spawn on load.
 - **Targeting** follows each ship's `targetOrder` (`config/ships.ts`): the
   player's gun prefers enemies, then tidbits. The player's blaster leads
@@ -127,6 +127,7 @@ src/game/
     loot.ts               Loot tables and ejecting drops when a ship is destroyed
     Tidbit.ts             A spawnable map item (asteroid, later rewards/buffs/nerfs)
     TidbitSpawner.ts      Keeps each tidbit kind topped up; drift paths across the view
+    PlayerActivity.ts     Time-based facts about the player (seconds still, since damaged, ...)
     Station.ts            Station interfaces + DockingTracker (emits shipDocked / shipUndocked)
     RepairOutpost.ts      Dockable station that converts Matter to hull at a stat-driven rate
     SpaceStation.ts       Dockable station with upgrades behind a docking license
