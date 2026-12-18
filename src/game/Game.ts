@@ -145,6 +145,13 @@ export class Game {
           this.world,
           () => this.camera.viewRect(),
           () => this.tidbitsMaySpawn(),
+          // Drift paths never cross the player's gun reach as it is at spawn,
+          // so sitting still can't farm them: you have to go after one.
+          () => ({
+            center: { ...this.player.pos },
+            radius:
+              Math.max(0, ...this.player.weapons.map((w) => w.range)) + def.radius + TIDBIT_QUIET_ZONES.gunRangeMargin,
+          }),
         ),
       );
     this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));

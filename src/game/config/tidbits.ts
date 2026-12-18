@@ -75,6 +75,11 @@ export const TIDBIT_QUIET_ZONES = {
   startAreaRadius: 9,
   /** Extra distance beyond a station's own radius, units. */
   stationMargin: 3,
+  /**
+   * Drifting tidbits' paths stay this far (units) outside the player's gun
+   * range, measured from where the player was when it spawned.
+   */
+  gunRangeMargin: 0.3,
 } as const;
 
 /** Everything that can be spawned on the map. */
