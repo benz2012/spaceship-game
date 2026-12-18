@@ -10,6 +10,9 @@ import type { World } from './World';
 
 export type Faction = 'player' | 'hostile';
 
+/** Kinds of things a ship's weapons will lock on to, in priority order. */
+export type TargetKind = 'hostiles' | 'tidbits';
+
 /**
  * maxHealth: hit points. maxSpeed: units/s. accelerationTime: seconds from a
  * standstill to top speed at full throttle (speed climbs at a steady rate;
@@ -55,6 +58,8 @@ export interface ShipOptions {
   readonly loot?: LootTable;
   /** Seconds after destruction until it returns to its starting position; null = never. */
   readonly respawnSeconds?: number | null;
+  /** What its weapons lock on to, most important first. Default: hostiles only. */
+  readonly targetOrder?: readonly TargetKind[];
 }
 
 let nextId = 1;
@@ -77,6 +82,7 @@ export class Ship {
   readonly wallet: Wallet | null;
   readonly loot: LootTable;
   readonly respawnSeconds: number | null;
+  readonly targetOrder: readonly TargetKind[];
   /** Where the ship first appeared; enemies respawn here. */
   readonly home: Vec2;
 
@@ -117,6 +123,7 @@ export class Ship {
     this.wallet = options.wallet ?? null;
     this.loot = options.loot ?? {};
     this.respawnSeconds = options.respawnSeconds ?? null;
+    this.targetOrder = options.targetOrder ?? ['hostiles'];
     this.home = { ...options.position };
     this.pos = { ...options.position };
   }

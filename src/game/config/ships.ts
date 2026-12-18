@@ -1,5 +1,5 @@
 import type { LootTable } from '../world/loot';
-import type { ShipStatKey } from '../world/Ship';
+import type { ShipStatKey, TargetKind } from '../world/Ship';
 import type { WEAPONS } from './weapons';
 
 export interface ShipBlueprint {
@@ -13,6 +13,8 @@ export interface ShipBlueprint {
   readonly loot: LootTable;
   /** Seconds after being destroyed until it reappears where it started; null = gone for good. */
   readonly respawnSeconds: number | null;
+  /** What its weapons lock on to, most important first (e.g. enemies before asteroids). */
+  readonly targetOrder: readonly TargetKind[];
 }
 
 /** Base numbers for each ship type. Upgrades apply modifiers on top of these. */
@@ -24,6 +26,7 @@ export const SHIPS = {
     weapons: ['pulseBlaster'],
     loot: {},
     respawnSeconds: null, // the player has its own respawn rule (see Game.ts)
+    targetOrder: ['hostiles', 'tidbits'],
   },
   /** Basic stationary enemy: an anchored gun platform. */
   sentry: {
@@ -33,5 +36,6 @@ export const SHIPS = {
     weapons: ['sentryCannon'],
     loot: { matter: [1, 2] },
     respawnSeconds: 180,
+    targetOrder: ['hostiles'],
   },
 } as const satisfies Record<string, ShipBlueprint>;

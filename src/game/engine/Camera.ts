@@ -28,6 +28,12 @@ export class Camera {
     return this.unitPx * this.zoom;
   }
 
+  /** What's on screen right now, in world units: center and half-extents. */
+  viewRect(): { center: Vec2; halfWidth: number; halfHeight: number } {
+    const ppu = this.pxPerUnit;
+    return { center: { ...this.pos }, halfWidth: this.view.width / 2 / ppu, halfHeight: this.view.height / 2 / ppu };
+  }
+
   toScreen(p: Vec2): Vec2 {
     const ppu = this.pxPerUnit;
     return {

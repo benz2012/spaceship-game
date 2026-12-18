@@ -1,10 +1,11 @@
 import { HUD } from '../config/tuning';
-import { clamp, distance, normalize, scale, sub } from '../core/math';
+import { clamp, distance, normalize, scale, sub, type Vec2 } from '../core/math';
 import type { Camera } from '../engine/Camera';
 import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
 import { drawMatterBlob } from './matter';
 import { drawStation } from './stations';
+import { drawTidbit } from './tidbits';
 
 /** Draws everything in world space: range rings, shots, ships, effects. */
 export class WorldRenderer {
@@ -24,6 +25,8 @@ export class WorldRenderer {
       const grow = Math.min(1, pickup.age / 0.15);
       drawMatterBlob(ctx, p.x, p.y, pickup.radius * ppu * grow, pickup.seed, pickup.age);
     }
+
+    for (const t of world.tidbits) drawTidbit(ctx, t, cam);
 
     for (const p of world.projectiles) {
       const head = cam.toScreen(p.pos);
@@ -52,7 +55,10 @@ export class WorldRenderer {
     for (const ship of world.ships) {
       if (ship === player) continue;
       if (ship.health.fraction < 1) this.drawHealthBar(ctx, ship);
-      if (ship.name) this.drawNameLabel(ctx, ship, player);
+      if (ship.name) this.drawNameLabel(ctx, ship.pos, ship.radius, ship.name, player);
+    }
+    for (const t of world.tidbits) {
+      if (!t.fading) this.drawNameLabel(ctx, t.pos, t.radius, t.name, player, t.opacity);
     }
 
     for (const effect of world.effects) effect.draw(ctx, cam);
@@ -70,7 +76,7 @@ export class WorldRenderer {
     ctx.setLineDash([6, 10]);
     ctx.lineWidth = 1.5;
     for (const weapon of ship.weapons) {
-      const near = world.nearestHostile(ship, weapon.range + reveal);
+      const near = world.findTarget(ship, weapon.range + reveal);
       if (!near) continue;
       const closeness = clamp(1 - (distance(ship.pos, near.pos) - weapon.range) / reveal, 0, 1);
       ctx.strokeStyle = weapon.target ? 'rgba(127, 255, 212, 0.45)' : `rgba(255, 255, 255, ${0.22 * closeness})`;
@@ -91,13 +97,20 @@ export class WorldRenderer {
     ctx.fillRect(p.x - w / 2, y, w * ship.health.fraction, 4);
   }
 
-  /** The enemy's name above where its health bar sits, fading in as the player nears. */
-  private drawNameLabel(ctx: CanvasRenderingContext2D, ship: Ship, player: Ship): void {
-    const d = distance(ship.pos, player.pos);
-    const alpha = clamp((HUD.nameRevealDistance - d) / HUD.nameFadeDistance, 0, 1);
+  /** A name above where a health bar would sit, fading in as the player nears. */
+  private drawNameLabel(
+    ctx: CanvasRenderingContext2D,
+    pos: Vec2,
+    radius: number,
+    name: string,
+    player: Ship,
+    opacity = 1,
+  ): void {
+    const d = distance(pos, player.pos);
+    const alpha = clamp((HUD.nameRevealDistance - d) / HUD.nameFadeDistance, 0, 1) * opacity;
     if (alpha <= 0) return;
-    const p = this.camera.toScreen(ship.pos);
-    const y = p.y - ship.radius * this.camera.pxPerUnit - 16;
+    const p = this.camera.toScreen(pos);
+    const y = p.y - radius * this.camera.pxPerUnit - 16;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.font = '600 11px system-ui, -apple-system, sans-serif';
@@ -105,9 +118,9 @@ export class WorldRenderer {
     ctx.textBaseline = 'alphabetic';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.strokeText(ship.name!, p.x, y);
+    ctx.strokeText(name, p.x, y);
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText(ship.name!, p.x, y);
+    ctx.fillText(name, p.x, y);
     ctx.restore();
   }
 

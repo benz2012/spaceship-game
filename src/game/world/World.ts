@@ -1,13 +1,15 @@
 import { EventBus } from '../core/Events';
 import { Scheduler } from '../core/Scheduler';
 import { PICKUPS } from '../config/tuning';
-import { add, damp, distance, lerp, normalize, scale, sub, type Vec2 } from '../core/math';
+import type { TimedStatEffect } from '../config/tidbits';
+import { add, damp, distance, length, lerp, normalize, scale, sub, type Vec2 } from '../core/math';
 import { Explosion, type Effect } from './effects';
 import type { Pickup } from './Pickup';
 import type { Projectile } from './Projectile';
 import type { Ship } from './Ship';
 import type { Station } from './Station';
-import type { Weapon } from './Weapon';
+import type { Tidbit } from './Tidbit';
+import type { Target, Weapon } from './Weapon';
 
 export interface WorldEvents {
   weaponFired: { ship: Ship; weapon: Weapon };
@@ -22,6 +24,14 @@ export interface WorldEvents {
   shipRepaired: { ship: Ship; station: Station; amount: number };
   shipDocked: { ship: Ship; station: Station };
   shipUndocked: { ship: Ship; station: Station };
+  /** Shot down by the player. */
+  tidbitDestroyed: { tidbit: Tidbit };
+  /** Reached the end of its lifetime and faded away. */
+  tidbitExpired: { tidbit: Tidbit };
+  /** A ship flew into it. */
+  tidbitContact: { tidbit: Tidbit; ship: Ship };
+  /** A reward-style tidbit was picked up by touching it. */
+  tidbitConsumed: { tidbit: Tidbit; ship: Ship };
 }
 
 /**
@@ -37,6 +47,7 @@ export class World {
   effects: Effect[] = [];
   pickups: Pickup[] = [];
   stations: Station[] = [];
+  tidbits: Tidbit[] = [];
   /** Seconds simulated so far; handy for animation. */
   time = 0;
 
@@ -56,15 +67,21 @@ export class World {
     this.pickups.push(pickup);
   }
 
+  addTidbit(tidbit: Tidbit): void {
+    this.tidbits.push(tidbit);
+  }
+
   update(dt: number): void {
     this.time += dt;
     this.scheduler.update(dt);
     for (const ship of this.ships) ship.update(dt, this);
     this.separateShips();
     for (const station of this.stations) station.update(dt, this);
+    this.updateTidbits(dt);
     for (const ship of this.ships) this.autoFire(ship);
     for (const p of this.projectiles) p.update(dt);
     this.resolveHits();
+    this.resolveTidbitContacts();
     this.updatePickups(dt);
     for (const e of this.effects) e.update(dt);
 
@@ -72,6 +89,7 @@ export class World {
     this.projectiles = this.projectiles.filter((p) => p.alive);
     this.effects = this.effects.filter((e) => e.alive);
     this.pickups = this.pickups.filter((p) => p.alive);
+    this.tidbits = this.tidbits.filter((t) => t.alive);
   }
 
   /** Closest active ship of another faction within `range` units, if any. */
@@ -89,12 +107,40 @@ export class World {
     return best;
   }
 
-  /** Each weapon locks on to the nearest hostile in its range and fires when reloaded. */
+  /** Closest tidbit that can be shot within `range` units of `of`, if any. */
+  nearestTidbit(of: Ship, range: number): Tidbit | null {
+    let best: Tidbit | null = null;
+    let bestDist = range;
+    for (const t of this.tidbits) {
+      if (!t.targetable) continue;
+      const d = distance(of.pos, t.pos);
+      if (d <= bestDist) {
+        best = t;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * What `ship` would shoot at within `range`: the nearest thing of the
+   * first kind in its target order that has anything in range. So with
+   * ['hostiles', 'tidbits'], an enemy in range always wins over an asteroid.
+   */
+  findTarget(ship: Ship, range: number): Target | null {
+    for (const kind of ship.targetOrder) {
+      const found = kind === 'hostiles' ? this.nearestHostile(ship, range) : this.nearestTidbit(ship, range);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /** Each weapon locks on to a target in its range (see findTarget) and fires when reloaded. */
   private autoFire(ship: Ship): void {
     for (const weapon of ship.weapons) {
-      weapon.target = ship.active ? this.nearestHostile(ship, weapon.range) : null;
+      weapon.target = ship.active ? this.findTarget(ship, weapon.range) : null;
       if (!weapon.target || !weapon.ready) continue;
-      this.projectiles.push(...weapon.fire(ship, weapon.target.pos));
+      this.projectiles.push(...weapon.fire(ship, weapon.target));
       this.events.emit('weaponFired', { ship, weapon });
     }
   }
@@ -175,7 +221,72 @@ export class World {
         this.damage(ship, p.damage);
         break;
       }
+      // Only the player's shots break tidbits; enemy fire passes through.
+      if (!p.alive || p.faction !== 'player') continue;
+      for (const t of this.tidbits) {
+        if (!t.targetable || distance(p.pos, t.pos) > t.radius + p.style.radius) continue;
+        p.alive = false;
+        this.damageTidbit(t, p.damage);
+        break;
+      }
     }
+  }
+
+  /** Tidbits drift and age; ones that finish fading out are removed. */
+  private updateTidbits(dt: number): void {
+    for (const t of this.tidbits) {
+      if (!t.alive) continue;
+      if (t.update(dt)) {
+        t.alive = false;
+        this.events.emit('tidbitExpired', { tidbit: t });
+      }
+    }
+  }
+
+  private damageTidbit(t: Tidbit, amount: number): void {
+    t.health -= amount;
+    t.hitFlash = 0.12;
+    if (t.health > 0) return;
+    t.alive = false;
+    this.addEffect(new Explosion(t.pos, '#b8ad9c', t.radius * 2.5));
+    this.events.emit('tidbitDestroyed', { tidbit: t });
+  }
+
+  /**
+   * Ships (with a wallet, i.e. the player) flying into a tidbit: it gets
+   * shoved away (easing back to its drift), the ship gets nudged back, and
+   * whatever the tidbit's contact config says happens: damage, buffs/nerfs,
+   * or being picked up. A short cooldown stops one bump from counting twice.
+   */
+  private resolveTidbitContacts(): void {
+    for (const t of this.tidbits) {
+      const contact = t.def.contact;
+      if (!contact || !t.alive || t.fading || t.contactCooldown > 0) continue;
+      for (const ship of this.ships) {
+        if (!ship.wallet || !ship.active || !ship.isHitBy(t.pos, t.radius)) continue;
+        t.contactCooldown = contact.cooldown;
+        const away = sub(t.pos, ship.pos);
+        const n = length(away) > 1e-6 ? normalize(away) : { x: 0, y: 1 };
+        // Push it clear of the ship so they don't stay overlapped.
+        t.pos = add(ship.pos, scale(n, ship.radius + t.radius));
+        t.knockVel = add(t.knockVel, scale(n, contact.knockback));
+        if (contact.bump > 0) ship.vel = add(ship.vel, scale(n, -contact.bump));
+        this.events.emit('tidbitContact', { tidbit: t, ship });
+        for (const effect of contact.effects ?? []) this.applyTimedEffect(ship, t, effect);
+        if (contact.consume) {
+          t.alive = false;
+          this.events.emit('tidbitConsumed', { tidbit: t, ship });
+        }
+        if (contact.damage > 0) this.damage(ship, contact.damage);
+        break;
+      }
+    }
+  }
+
+  /** A buff or nerf from a tidbit, removed again after its duration. */
+  private applyTimedEffect(ship: Ship, t: Tidbit, effect: TimedStatEffect): void {
+    const remove = ship.stats.addModifier(effect.stat, { ...effect.modifier, source: `tidbit:${t.def.id}` });
+    this.scheduler.after(effect.seconds, remove);
   }
 
   private damage(ship: Ship, amount: number): void {

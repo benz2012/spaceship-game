@@ -11,6 +11,8 @@ export const WEAPONS = {
     name: 'Pulse Blaster',
     stats: { damage: 1, range: 3, cooldown: 1.5, projectileSpeed: 6 },
     projectile: { color: '#7fffd4', radius: 0.08, trail: 0.4 },
+    // Leads moving targets (drifting asteroids). Enemy guns don't, so you can dodge them.
+    leadsTarget: true,
   },
   sentryCannon: {
     id: 'sentryCannon',

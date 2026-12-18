@@ -62,6 +62,17 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   shows above them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
   destroyed (180 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
+- **Tidbits** are spawnable map items configured in `config/tidbits.ts`: size,
+  health (or unshootable), loot, how many at once, spawn style (fixed spot, or
+  drifting across the player's view *as it was at spawn*), lifetime and fade,
+  respawn delays, and what touching one does (damage, knockback, a bump,
+  timed buffs/nerfs, or being picked up as a reward). The first is the
+  **Drifting Asteroid**: it floats across your view at 1–2 u/s for 15–20 s,
+  then fades and another appears. Shoot it for 3–5 Matter; ramming it costs
+  1 hull and shoves it away. Tidbits aren't saved; fresh ones spawn on load.
+- **Targeting** follows each ship's `targetOrder` (`config/ships.ts`): the
+  player's gun prefers enemies, then tidbits. The player's blaster leads
+  moving targets; enemy guns don't, so you can still dodge them.
 - **Saving** is automatic, to this device's localStorage: every 5 s and
   whenever the page is hidden or closed. It keeps your position, hull, Matter,
   upgrades, licenses, which enemies are down (and how long until they return)
@@ -82,6 +93,7 @@ src/game/
   Game.ts                 Builds the world, wires systems, applies game rules (respawn)
   config/                 Every tunable number lives here
     tuning.ts             Unit size, spawn, respawn, stations, enemy ring, camera, joystick, HUD, minimap
+    tidbits.ts            Tidbit catalog: size, health, loot, spawn style, lifetime, contact effects
     upgrades.ts           Upgrade catalog: per-level cost and stat modifier
     ships.ts              Ship blueprints: base stats, collision radius, weapons
     weapons.ts            Weapon catalog: damage, range, cooldown, projectile speed/look
@@ -108,6 +120,8 @@ src/game/
     Pickup.ts             Collectible floating in space (Matter blobs)
     Wallet.ts             Currency balances (Matter, and future currencies)
     loot.ts               Loot tables and ejecting drops when a ship is destroyed
+    Tidbit.ts             A spawnable map item (asteroid, later rewards/buffs/nerfs)
+    TidbitSpawner.ts      Keeps each tidbit kind topped up; drift paths across the view
     Station.ts            Station interfaces + DockingTracker (emits shipDocked / shipUndocked)
     RepairOutpost.ts      Dockable station that converts Matter to hull at a stat-driven rate
     SpaceStation.ts       Dockable station with upgrades behind a docking license
@@ -116,6 +130,7 @@ src/game/
     hulls.ts              How each ship type looks
     matter.ts             The Matter blob (world and HUD icon)
     position.ts           The ⌖ position icon (canvas + SVG) that separates x and y in readouts
+    tidbits.ts            Tidbit visuals (the asteroid)
     stations.ts           Station visuals (repair outpost, its price label, minimap marker)
     spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
     Starfield.ts          Parallax background

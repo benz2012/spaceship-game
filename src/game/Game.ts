@@ -24,7 +24,9 @@ import { SaveStore } from './save/SaveStore';
 import { SettingsUI } from './ui/SettingsUI';
 import { FloatingText, WarpIn } from './world/effects';
 import { ringField } from './world/enemyField';
+import { TIDBITS, type TidbitDefinition } from './config/tidbits';
 import { dropLoot } from './world/loot';
+import { TidbitSpawner } from './world/TidbitSpawner';
 import { Pickup } from './world/Pickup';
 import { RepairOutpost } from './world/RepairOutpost';
 import { isDockable } from './world/Station';
@@ -56,6 +58,8 @@ export class Game {
   /** Destroyed enemies → world time they come back. */
   private readonly respawnAt = new Map<Ship, number>();
   private readonly saves = new SaveStore();
+  /** One per tidbit kind; keeps each topped up on the map. */
+  private readonly tidbitSpawners: TidbitSpawner[] = [];
   /** Off once the save has been wiped, so nothing re-saves before the reload. */
   private savingEnabled = true;
 
@@ -128,7 +132,15 @@ export class Game {
     });
 
     // Rule: destroyed ships burst into their loot.
-    this.world.events.on('shipDestroyed', ({ ship }) => dropLoot(this.world, ship));
+    this.world.events.on('shipDestroyed', ({ ship }) => dropLoot(this.world, ship.pos, ship.loot));
+
+    // Tidbits: spawned per their config; drifting ones aim across the view
+    // as it is when they spawn. Shooting one (or picking up a reward-style
+    // one) drops its loot.
+    for (const def of Object.values(TIDBITS) as TidbitDefinition[])
+      this.tidbitSpawners.push(new TidbitSpawner(def, this.world, () => this.camera.viewRect()));
+    this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
+    this.world.events.on('tidbitConsumed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
 
     // Rule: ships with a respawn time come back at full health where they started.
     this.world.events.on('shipDestroyed', ({ ship }) => {
@@ -242,6 +254,7 @@ export class Game {
   }
 
   private update(dt: number): void {
+    for (const spawner of this.tidbitSpawners) spawner.update();
     this.world.update(dt);
     this.camera.follow(this.player.pos, this.player.normalizedVelocity, dt);
   }

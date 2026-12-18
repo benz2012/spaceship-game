@@ -22,6 +22,7 @@ export const createPlayerShip = (input: Input, position: Vec2): Ship =>
     weapons: SHIPS.player.weapons.map((id) => new Weapon(WEAPONS[id])),
     position,
     wallet: new Wallet(),
+    targetOrder: SHIPS.player.targetOrder,
   });
 
 export const createSentry = (position: Vec2): Ship =>
@@ -37,4 +38,5 @@ export const createSentry = (position: Vec2): Ship =>
     position,
     loot: SHIPS.sentry.loot,
     respawnSeconds: SHIPS.sentry.respawnSeconds,
+    targetOrder: SHIPS.sentry.targetOrder,
   });

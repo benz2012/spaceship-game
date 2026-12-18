@@ -5,7 +5,7 @@ import type { Ship, ShipController } from './Ship';
 /**
  * Flies the ship from the joystick / keyboard. The nose points where the ship
  * is actually going (which lags the stick by the turn radius), or at the
- * stick while nearly stopped.
+ * stick while nearly stopped. With the stick released the nose holds still.
  */
 export class PlayerController implements ShipController {
   constructor(private readonly input: Input) {}
@@ -14,8 +14,9 @@ export class PlayerController implements ShipController {
     const axis = this.input.axis();
     // Input is in screen space (y down); the world is y up.
     ship.throttle = { x: axis.x, y: -axis.y };
-    if (length(ship.vel) > 0.3) ship.desiredHeading = headingOf(ship.vel);
-    else ship.desiredHeading = length(ship.throttle) > 0 ? headingOf(ship.throttle) : null;
+    // Only while steering: a bump or a coast after letting go shouldn't spin the nose.
+    if (length(ship.throttle) === 0) ship.desiredHeading = null;
+    else ship.desiredHeading = length(ship.vel) > 0.3 ? headingOf(ship.vel) : headingOf(ship.throttle);
   }
 }
 
