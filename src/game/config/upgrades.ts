@@ -23,15 +23,15 @@ export interface UpgradeDefinition {
 }
 
 
-const thrusterStep = { op: 'add', value: 1.0 } as const;
-const accelStep = { op: 'add', value: 1.3 } as const;
+const thrusterStep = { op: 'add', value: 0.75 } as const;
+const accelStep = { op: 'add', value: 0.5 } as const;
 /**
  * Seconds from a standstill to 90% of top speed. Speed eases toward the
  * target exponentially at `acceleration` per second, so that's ln(10) / rate.
  */
 const secondsToTopSpeed = (acceleration: number): number => Math.log(10) / acceleration;
 const maneuverStep = { op: 'add', value: -0.3 } as const;
-const magnetStep = { op: 'add', value: 0.3 } as const;
+const magnetStep = { op: 'add', value: 0.2 } as const;
 const hullStep = { op: 'add', value: 1 } as const;
 
 /** Ship upgrades sold at stations (weapons are separate items). Order here is display order. */
