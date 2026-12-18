@@ -72,7 +72,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   3–5 Matter. It's solid: ramming it costs 1 hull (with a dust puff)
   and shoves it ahead of you. Nothing spawns while you're in the starting area,
   at a station, or after you've sat still for 5 s (`TIDBIT_SPAWN_RULES`); a due
-  spawn waits until that changes, so idling can't farm them. Tidbits
+  spawn waits until that changes, so idling can't farm them. Scenery tidbits
+  drift past the same way but can't be shot or touched and ignore those rules:
+  a **Derelict Satellite** every 40–60 s and a **Passing Ship** every 1.5–2 min
+  (`respawnFrom: 'spawn'`, `followsSpawnRules: false`). Tidbits
   aren't saved; fresh ones spawn on load.
 - **Targeting** follows each ship's `targetOrder` (`config/ships.ts`): the
   player's gun prefers enemies, then tidbits. The player's blaster leads

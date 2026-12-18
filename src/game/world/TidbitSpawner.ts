@@ -15,8 +15,8 @@ const rand = (min: number, max: number): number => min + Math.random() * (max - 
 /**
  * Keeps `def.count` of one kind of tidbit in the world: spawns them, and
  * when one expires or is destroyed, readies a replacement after the
- * configured delay. Anything ready waits while `canSpawn` says no (the
- * player is in the starting area or at a station).
+ * configured delay (or, with respawnFrom 'spawn', readies the next one a
+ * set time after each spawn). Anything ready waits while `canSpawn` says no.
  */
 export class TidbitSpawner {
   /** Spawns that are due, waiting for `canSpawn`. */
@@ -46,8 +46,13 @@ export class TidbitSpawner {
   }
 
   private replace(tidbit: Tidbit): void {
-    if (!this.mine.delete(tidbit)) return;
-    this.world.scheduler.after(this.def.respawnSeconds, () => this.ready++);
+    if (!this.mine.delete(tidbit) || this.def.respawnFrom !== 'gone') return;
+    this.scheduleNext();
+  }
+
+  private scheduleNext(): void {
+    const r = this.def.respawnSeconds;
+    this.world.scheduler.after(typeof r === 'number' ? r : rand(r[0], r[1]), () => this.ready++);
   }
 
   private spawn(): void {
@@ -62,6 +67,7 @@ export class TidbitSpawner {
     }
     this.mine.add(tidbit);
     this.world.addTidbit(tidbit);
+    if (def.respawnFrom === 'spawn') this.scheduleNext();
   }
 }
 

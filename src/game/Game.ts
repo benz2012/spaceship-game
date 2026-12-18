@@ -148,7 +148,7 @@ export class Game {
           def,
           this.world,
           () => this.camera.viewRect(),
-          () => this.tidbitsMaySpawn(),
+          def.followsSpawnRules ? () => this.tidbitsMaySpawn() : () => true,
         ),
       );
     this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));

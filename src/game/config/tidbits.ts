@@ -46,7 +46,9 @@ export interface TidbitDefinition {
   /** Shown above it when the player is near (and, later, in a collection log). */
   readonly name: string;
   /** Picks the renderer in render/tidbits.ts. */
-  readonly look: 'asteroid';
+  readonly look: 'asteroid' | 'satellite' | 'starship';
+  /** Show its name above it when the player is near. Off for pure scenery. */
+  readonly nameLabel: boolean;
   /** Size, world units. */
   readonly radius: number;
   /** Hits from the player's shots to destroy it; null = can't be shot or targeted. */
@@ -60,8 +62,16 @@ export interface TidbitDefinition {
   readonly lifetime: readonly [min: number, max: number] | null;
   /** Seconds the fade-out takes. */
   readonly fadeSeconds: number;
-  /** Seconds until a replacement appears (after it fades out or is destroyed). */
-  readonly respawnSeconds: number;
+  /** Seconds until the next one appears, fixed or picked at random in [min, max]. */
+  readonly respawnSeconds: number | readonly [min: number, max: number];
+  /**
+   * What the respawn timer counts from: 'gone' = after it fades out or is
+   * destroyed; 'spawn' = from when it appeared, so one shows up every
+   * `respawnSeconds` regardless.
+   */
+  readonly respawnFrom: 'gone' | 'spawn';
+  /** Whether TIDBIT_SPAWN_RULES (start area, stations, idling) hold it back. Scenery ignores them. */
+  readonly followsSpawnRules: boolean;
   /** null = ships pass through it. */
   readonly contact: TidbitContact | null;
 }
@@ -87,6 +97,7 @@ export const TIDBITS = {
     id: 'asteroid',
     name: 'Drifting Asteroid',
     look: 'asteroid',
+    nameLabel: true,
     radius: 0.22, // about half an Outlaw Sentry
     health: 1,
     loot: { matter: [3, 5] },
@@ -95,6 +106,44 @@ export const TIDBITS = {
     lifetime: [15, 20],
     fadeSeconds: 1.5,
     respawnSeconds: 60,
+    respawnFrom: 'gone',
+    followsSpawnRules: true,
     contact: { damage: 1, knockback: 2.5, bump: 0.6, cooldown: 0.8 },
+  },
+  /** Scenery: an old satellite tumbling past. Can't be shot or touched. */
+  satellite: {
+    id: 'satellite',
+    name: 'Derelict Satellite',
+    look: 'satellite',
+    nameLabel: false,
+    radius: 0.18, // about twice the shuttles around Adiaphoron
+    health: null,
+    loot: {},
+    count: 1,
+    spawn: { kind: 'drift', speed: [1, 2] },
+    lifetime: [15, 20],
+    fadeSeconds: 1.5,
+    respawnSeconds: [40, 60],
+    respawnFrom: 'spawn',
+    followsSpawnRules: false,
+    contact: null,
+  },
+  /** Scenery: some other pilot passing through. Can't be shot or touched. */
+  starship: {
+    id: 'starship',
+    name: 'Passing Ship',
+    look: 'starship',
+    nameLabel: false,
+    radius: 0.18,
+    health: null,
+    loot: {},
+    count: 1,
+    spawn: { kind: 'drift', speed: [1, 2] },
+    lifetime: [15, 20],
+    fadeSeconds: 1.5,
+    respawnSeconds: [90, 120],
+    respawnFrom: 'spawn',
+    followsSpawnRules: false,
+    contact: null,
   },
 } as const satisfies Record<string, TidbitDefinition>;

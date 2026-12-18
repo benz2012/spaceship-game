@@ -58,7 +58,7 @@ export class WorldRenderer {
       if (ship.name) this.drawNameLabel(ctx, ship.pos, ship.radius, ship.name, player);
     }
     for (const t of world.tidbits) {
-      if (!t.fading) this.drawNameLabel(ctx, t.pos, t.radius, t.name, player, t.opacity);
+      if (t.def.nameLabel && !t.fading) this.drawNameLabel(ctx, t.pos, t.radius, t.name, player, t.opacity);
     }
 
     for (const effect of world.effects) effect.draw(ctx, cam);
