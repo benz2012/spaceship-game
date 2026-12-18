@@ -157,13 +157,16 @@ export class Game {
     this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
     this.world.events.on('tidbitConsumed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
 
-    // Feedback: ramming a tidbit kicks up dust and, if it hurt, pops a red "-N".
+    // Feedback: ramming a tidbit kicks up dust.
     this.world.events.on('tidbitContact', ({ tidbit, ship }) => {
       const at = { x: (tidbit.pos.x + ship.pos.x) / 2, y: (tidbit.pos.y + ship.pos.y) / 2 };
       this.world.addEffect(new Explosion(at, '#b8ad9c', 0.35, 0.35));
-      const damage = tidbit.def.contact?.damage ?? 0;
-      if (ship === this.player && damage > 0)
-        this.world.addEffect(new FloatingText(() => ship.pos, `-${damage}`, '#ff4d6d'));
+    });
+
+    // Feedback: any damage the player takes pops a red "-N" over the ship.
+    this.world.events.on('shipDamaged', ({ ship, amount }) => {
+      if (ship !== this.player || amount <= 0) return;
+      this.world.addEffect(new FloatingText(() => ship.pos, `-${Math.round(amount)}`, '#ff4d6d'));
     });
 
     // Rule: ships with a respawn time come back at full health where they started.

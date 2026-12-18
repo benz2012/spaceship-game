@@ -70,13 +70,14 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   **Drifting Asteroid**: it floats across your view at 1–2 u/s for 15–20 s,
   then fades; a replacement comes 60 s after it fades or is shot. Shoot it for
   3–5 Matter, but you'll have to chase it: its path never comes within your gun
-  range of where you were when it spawned, so idling can't farm it. It's solid: ramming it costs 1 hull (a red "-1" and a dust puff)
+  range of where you were when it spawned, so idling can't farm it. It's solid: ramming it costs 1 hull (with a dust puff)
   and shoves it ahead of you. Nothing spawns while you're in the starting area
   or at a station (`TIDBIT_QUIET_ZONES`); it waits until you leave. Tidbits
   aren't saved; fresh ones spawn on load.
 - **Targeting** follows each ship's `targetOrder` (`config/ships.ts`): the
   player's gun prefers enemies, then tidbits. The player's blaster leads
   moving targets; enemy guns don't, so you can still dodge them.
+- **Damage you take** pops a red "-N" over your ship, whatever caused it.
 - **Saving** is automatic, to this device's localStorage: every 5 s and
   whenever the page is hidden or closed. It keeps your position, hull, Matter,
   upgrades, licenses, which enemies are down (and how long until they return)
