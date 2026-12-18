@@ -46,13 +46,13 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   outside it) to close. Upgrades are locked until you buy the station's one-time
   Docking License (5 Matter). It sells ship upgrades only (weapons are separate
   items):
-  - Thrusters: top speed 4 → 8 units/sec (5 levels).
-  - Ion Injectors: time to top speed 2.5 → 0.75 sec, -0.35 sec per level (5 levels).
+  - Thrusters: top speed 3.25 → 7 units/sec (5 levels).
+  - Electron Injectors: time to top speed 2.5 → 0.75 sec, -0.35 sec per level (5 levels).
     Ships set this directly as `accelerationTime` in `config/ships.ts`; speed climbs
     at a steady rate, so it's exactly the time from a standstill to top speed.
-  - Maneuvering Jets: turn radius 1.5 → 0.5 units (4 levels).
+  - Nose Jets: turn radius 2 → 1.1 units (3 levels).
   - Hull Plating: +1 max hull per level, and fills it too (8/10 → 9/11; 5 levels).
-  - Matter Magnet: pickup reach 0.5 → 2.5 units (4 levels).
+  - Matter Magnet: pickup reach 0.15 → 0.75 units (3 levels).
 - **Turning** is limited by the `turnRadius` stat: the tightest circle the ship
   can fly at top speed (slower is tighter). Pulling the stick backwards also
   brakes, so U-turns don't need a huge loop. The nose follows the direction of
@@ -61,7 +61,7 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   10–26.5 units out (`ENEMY_FIELD`). Their turrets track you, and their name
   shows above them when you get close (`name` in `config/ships.ts`).
 - **Enemies respawn** where they started, `respawnSeconds` after being
-  destroyed (204 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
+  destroyed (180 s for the Outlaw Sentry, so a cleared area stays cleared for a while; set per ship type in `config/ships.ts`).
 - **Saving** is automatic, to this device's localStorage: every 5 s and
   whenever the page is hidden or closed. It keeps your position, hull, Matter,
   upgrades, licenses, which enemies are down (and how long until they return)

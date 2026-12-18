@@ -22,15 +22,12 @@ export interface UpgradeDefinition {
   readonly levels: readonly UpgradeLevel[];
 }
 
-/** Five +0.8 steps take the starting 4 u/s back to 8 u/s. */
-const thrusterStep = { op: 'add', value: 0.8 } as const;
+
+const thrusterStep = { op: 'add', value: 0.75 } as const;
 /** Five -0.35 sec steps take time to top speed from 2.5 sec down to 0.75. */
 const accelStep = { op: 'add', value: -0.35 } as const;
-/** Four -0.25 steps take the turn radius from 1.5 units down to 0.5. */
-const maneuverStep = { op: 'add', value: -0.25 } as const;
-/** Four +0.5 steps take pickup reach from 0.5 units to 2.5. */
-const magnetStep = { op: 'add', value: 0.5 } as const;
-/** Each level adds 1 max hull (and fills it; see Upgrades.purchase). Starting-zone scale. */
+const maneuverStep = { op: 'add', value: -0.3 } as const;
+const magnetStep = { op: 'add', value: 0.2 } as const;
 const hullStep = { op: 'add', value: 1 } as const;
 
 /** Ship upgrades sold at stations (weapons are separate items). Order here is display order. */
@@ -38,40 +35,39 @@ export const UPGRADES = {
   thrusters: {
     id: 'thrusters',
     name: 'Thrusters',
-    description: 'Raises top flight speed.',
+    description: 'Raises top flight speed',
     target: { kind: 'ship', stat: 'maxSpeed' },
     unit: 'units/sec',
     levels: [
       { cost: { matter: 3 }, modifier: thrusterStep },
-      { cost: { matter: 5 }, modifier: thrusterStep },
-      { cost: { matter: 8 }, modifier: thrusterStep },
-      { cost: { matter: 12 }, modifier: thrusterStep },
-      { cost: { matter: 16 }, modifier: thrusterStep },
+      { cost: { matter: 4 }, modifier: thrusterStep },
+      { cost: { matter: 6 }, modifier: thrusterStep },
+      { cost: { matter: 10 }, modifier: thrusterStep },
+      { cost: { matter: 15 }, modifier: thrusterStep },
     ],
   },
   injectors: {
     id: 'injectors',
-    name: 'Ion Injectors',
-    description: 'Reach top speed faster.',
+    name: 'Electron Injectors',
+    description: 'Reach top speed faster',
     target: { kind: 'ship', stat: 'accelerationTime' },
     unit: 'sec to top speed',
     levels: [
       { cost: { matter: 3 }, modifier: accelStep },
-      { cost: { matter: 5 }, modifier: accelStep },
-      { cost: { matter: 8 }, modifier: accelStep },
-      { cost: { matter: 12 }, modifier: accelStep },
-      { cost: { matter: 16 }, modifier: accelStep },
+      { cost: { matter: 4 }, modifier: accelStep },
+      { cost: { matter: 6 }, modifier: accelStep },
+      { cost: { matter: 10 }, modifier: accelStep },
+      { cost: { matter: 15 }, modifier: accelStep },
     ],
   },
   maneuvering: {
     id: 'maneuvering',
-    name: 'Maneuvering Jets',
-    description: 'Tightens your turning circle.',
+    name: 'Nose Jets',
+    description: 'Tightens your turning circle',
     target: { kind: 'ship', stat: 'turnRadius' },
     unit: 'units turn radius',
     levels: [
-      { cost: { matter: 3 }, modifier: maneuverStep },
-      { cost: { matter: 5 }, modifier: maneuverStep },
+      { cost: { matter: 4 }, modifier: maneuverStep },
       { cost: { matter: 8 }, modifier: maneuverStep },
       { cost: { matter: 12 }, modifier: maneuverStep },
     ],
@@ -79,26 +75,25 @@ export const UPGRADES = {
   hull: {
     id: 'hull',
     name: 'Hull Plating',
-    description: 'Raises hull durability.',
+    description: 'Raises hull durability',
     target: { kind: 'ship', stat: 'maxHealth' },
     unit: 'hull',
     levels: [
-      { cost: { matter: 4 }, modifier: hullStep },
-      { cost: { matter: 6 }, modifier: hullStep },
-      { cost: { matter: 9 }, modifier: hullStep },
-      { cost: { matter: 13 }, modifier: hullStep },
-      { cost: { matter: 18 }, modifier: hullStep },
+      { cost: { matter: 3 }, modifier: hullStep },
+      { cost: { matter: 3 }, modifier: hullStep },
+      { cost: { matter: 3 }, modifier: hullStep },
+      { cost: { matter: 3 }, modifier: hullStep },
+      { cost: { matter: 3 }, modifier: hullStep },
     ],
   },
   magnet: {
     id: 'magnet',
     name: 'Matter Magnet',
-    description: 'Pulls in Matter from further away.',
+    description: 'Distance of attraction',
     target: { kind: 'ship', stat: 'magnetRange' },
     unit: 'units reach',
     levels: [
-      { cost: { matter: 2 }, modifier: magnetStep },
-      { cost: { matter: 4 }, modifier: magnetStep },
+      { cost: { matter: 3 }, modifier: magnetStep },
       { cost: { matter: 6 }, modifier: magnetStep },
       { cost: { matter: 9 }, modifier: magnetStep },
     ],

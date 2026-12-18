@@ -19,7 +19,7 @@ export interface ShipBlueprint {
 export const SHIPS = {
   player: {
     name: null,
-    stats: { maxHealth: 10, maxSpeed: 4, accelerationTime: 2.5, deceleration: 2, turnRate: 10, turnRadius: 1.5, magnetRange: 0.5 },
+    stats: { maxHealth: 10, maxSpeed: 3.25, accelerationTime: 2.5, deceleration: 2, turnRate: 10, turnRadius: 2, magnetRange: 0.15 },
     radius: 0.45,
     weapons: ['pulseBlaster'],
     loot: {},
@@ -32,6 +32,6 @@ export const SHIPS = {
     radius: 0.45,
     weapons: ['sentryCannon'],
     loot: { matter: [1, 2] },
-    respawnSeconds: 204,
+    respawnSeconds: 180,
   },
 } as const satisfies Record<string, ShipBlueprint>;
