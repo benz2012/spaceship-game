@@ -1,5 +1,5 @@
 import { MISSIONS, type MissionDefinition, type MissionFailure } from '../config/missions';
-import { MISSION_TIDBITS, TIDBITS } from '../config/tidbits';
+import { MISSION_TIDBITS } from '../config/tidbits';
 import { distance, scale, type Vec2 } from '../core/math';
 import { costEntries } from './Wallet';
 import { Route, rightOf } from './Route';
@@ -29,6 +29,8 @@ interface ActiveMission {
   outsideFor: number;
   /** Nearest point back on the lane while outside. */
   backTo: Vec2 | null;
+  /** Seconds left to reach the destination. */
+  timeLeft: number;
   /** Seconds until the next asteroid crosses the lane (while in a crossing stretch). */
   crossTimer: number;
   /** Things this mission placed, removed when it ends. */
@@ -47,6 +49,9 @@ export interface MissionHud {
   /** Seconds outside the lane, or 0. */
   readonly outsideFor: number;
   readonly graceSeconds: number;
+  /** Seconds left before the mission runs out of time, and the full limit. */
+  readonly timeLeft: number;
+  readonly timeLimit: number;
   /** Nearest point back on the lane while outside, else null. */
   readonly backTo: Vec2 | null;
 }
@@ -125,6 +130,7 @@ export class Missions {
       along: 0,
       outsideFor: 0,
       backTo: null,
+      timeLeft: def.timeLimitSeconds,
       crossTimer: 0,
       ships: [],
       tidbits: [],
@@ -149,6 +155,11 @@ export class Missions {
   update(dt: number): void {
     const m = this.active;
     if (!m || !this.player.alive) return;
+    m.timeLeft -= dt;
+    if (m.timeLeft <= 0) {
+      this.fail('timeUp');
+      return;
+    }
     const p = m.route.project(this.player.pos);
     m.along = p.along;
     const atDestination = distance(this.player.pos, m.route.end) <= (m.def.route.points.at(-1)!.width / 2);
@@ -176,6 +187,8 @@ export class Missions {
       progress: Math.min(1, m.along / m.route.length),
       outsideFor: m.outsideFor,
       graceSeconds: m.def.route.graceSeconds,
+      timeLeft: Math.max(0, m.timeLeft),
+      timeLimit: m.def.timeLimitSeconds,
       backTo: m.backTo,
     };
   }
@@ -258,7 +271,7 @@ export class Missions {
     const start = m.route.at(along, side * (1 + margin / half));
     const speed = rand(stretch.speed[0], stretch.speed[1]);
     const lifetime = (2 * (half + margin)) / speed + 1;
-    this.place(m, new Tidbit(TIDBITS.asteroid, start, scale(across, -side * speed), lifetime));
+    this.place(m, new Tidbit(MISSION_TIDBITS.routeDrifter, start, scale(across, -side * speed), lifetime));
   }
 
   private station(id: string): DockableStation | null {

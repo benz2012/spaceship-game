@@ -25,9 +25,12 @@ export const drawMissionTracker = (ctx: CanvasRenderingContext2D, m: MissionHud,
   ctx.textAlign = 'left';
   ctx.fillStyle = `rgb(${YELLOW})`;
   ctx.fillText(m.title.toUpperCase(), x + pad, y + 16);
+  // Time left, top right: red and larger in the last 15 seconds.
+  const urgent = m.timeLeft <= 15;
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(232, 248, 255, 0.7)';
-  ctx.fillText(`${Math.floor(m.progress * 100)}%`, x + w - pad, y + 16);
+  ctx.font = urgent ? 'bold 15px ui-monospace, SFMono-Regular, Menlo, monospace' : 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = urgent ? `rgb(${RED})` : 'rgba(232, 248, 255, 0.85)';
+  ctx.fillText(formatClock(m.timeLeft), x + w - pad, y + 18);
 
   // Cargo: one cell per hit it can take.
   ctx.textAlign = 'left';
@@ -50,6 +53,12 @@ export const drawMissionTracker = (ctx: CanvasRenderingContext2D, m: MissionHud,
   ctx.fillStyle = `rgb(${YELLOW})`;
   ctx.fillRect(barX, y + h - 5, barW * m.progress, 2);
   ctx.restore();
+};
+
+/** Seconds as m:ss, rounding up so it reads 0:00 only once time is out. */
+export const formatClock = (seconds: number): string => {
+  const s = Math.ceil(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
 /** Red glow around the screen edges and a countdown while off the route. */

@@ -88,9 +88,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   away) means a job is on offer; dock there and read the offer in its sheet.
   Accepting loads the cargo, which makes the ship heavier (stat modifiers
   tagged `mission:cargo`), and lays out an amber route to the destination,
-  marked with a **?**. Leave the route for 3 s, lose all your cargo integrity
-  (every point of hull damage hits the cargo too) or lose your ship, and it
-  fails: everything it placed is cleared and you can take it again from the
+  marked with a **?**. Each mission has a time limit (shown in the mission
+  panel; red in the last 15 s). Run out of time, leave the route for 3 s,
+  lose all your cargo integrity (every point of hull damage hits the cargo
+  too) or lose your ship, and it fails: everything it placed is cleared and you can take it again from the
   giver. Dock at the destination to complete it; completed missions are saved
   and never come back. While missions are being balanced, Settings has a
   **Reset missions** button that makes them all available again (and cancels
@@ -101,8 +102,11 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   (shown on the minimap only by its **!**; it leaves once the job is done) asks you to carry outlaw cargo to **Emporiot**, a Vestaguard trading hub at
   (138, −125). The route runs through an asteroid belt, a narrow gate, a
   stretch flanked by Outlaw Sentries (hug the far edge to stay out of range)
-  and a stretch where asteroids drift across the lane. Blue speed blobs give
-  3 s of extra speed. Reward: 30 Matter.
+  and a stretch where asteroids drift across the lane (obstacles only: they
+  can't be shot and drop nothing). Speed boosts (a ring with a lightning bolt)
+  give 3 s of extra speed, shown as a draining ring around your ship; grabbing
+  another restarts the timer rather than stacking. Time limit 80 s. Reward:
+  30 Matter. Ambient tidbits don't spawn while a mission is running.
 - **Hidden stations** (`hiddenUntilFound`, like Emporiot) stay off the minimap
   until you've been within minimap range of them, or a mission points there.
 - **Names** of factions and regions (Outlaw Territory, Vestaguard) live in

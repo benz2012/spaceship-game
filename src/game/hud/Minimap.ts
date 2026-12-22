@@ -88,13 +88,13 @@ export const drawMinimap = (
   }
 
   // Mission markers: like stations, pinned to the rim when far away.
+  ctx.globalAlpha = 1;
   for (const marker of markers) {
     let o = scale(sub(marker.pos, player.pos), pxPerUnit);
     const d = length(o);
     const outside = d > rim - 6;
     if (outside) o = scale(o, (rim - 6) / d);
-    // Inside range, sit just above the station's own blip.
-    drawMinimapMarker(ctx, marker.glyph, cx + o.x, cy - o.y - (outside ? 0 : 9));
+    drawMinimapMarker(ctx, marker.glyph, cx + o.x, cy - o.y);
   }
 
   ctx.globalAlpha = player.frozen ? 0.5 : 1;

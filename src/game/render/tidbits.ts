@@ -12,10 +12,12 @@ export const drawTidbit = (ctx: CanvasRenderingContext2D, t: Tidbit, camera: Cam
     // Flies nose-first along its path rather than tumbling.
     ctx.rotate(Math.atan2(t.driftVel.x, t.driftVel.y));
     drawStarship(ctx, t, r);
+  } else if (t.def.look === 'boost') {
+    // Stays upright so the bolt reads like an icon.
+    drawBoost(ctx, t, r);
   } else {
     ctx.rotate(t.angle);
     if (t.def.look === 'asteroid') drawAsteroid(ctx, t, r);
-    else if (t.def.look === 'boost') drawBoost(ctx, t, r);
     else drawSatellite(ctx, t, r);
   }
   ctx.restore();
@@ -136,32 +138,49 @@ const drawStarship = (ctx: CanvasRenderingContext2D, _t: Tidbit, r: number): voi
   ctx.fillRect(-1, 3, 2, 2);
 };
 
-/** A pulsing orb of electric blue with sparks circling it: fly through for speed. */
+/**
+ * A lightning bolt, centered on (x, y), `h` tall. Shared by the speed boost
+ * pickup and the boost timer around the ship.
+ */
+export const drawBolt = (ctx: CanvasRenderingContext2D, x: number, y: number, h: number): void => {
+  const k = h / 20;
+  ctx.beginPath();
+  ctx.moveTo(x + 2 * k, y - 10 * k);
+  ctx.lineTo(x - 6 * k, y + 1.5 * k);
+  ctx.lineTo(x - 0.5 * k, y + 1.5 * k);
+  ctx.lineTo(x - 2 * k, y + 10 * k);
+  ctx.lineTo(x + 6 * k, y - 1.5 * k);
+  ctx.lineTo(x + 0.5 * k, y - 1.5 * k);
+  ctx.closePath();
+  ctx.fill();
+};
+
+/**
+ * Speed boost: reads like a UI pickup, not a hazard. A glowing ring with a
+ * see-through middle, a lightning bolt inside, and a ripple pulsing outward.
+ */
 const drawBoost = (ctx: CanvasRenderingContext2D, t: Tidbit, r: number): void => {
-  const pulse = 1 + 0.12 * Math.sin(t.age * 6 + t.seed);
-  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2 * pulse);
-  glow.addColorStop(0, 'rgba(111, 242, 255, 0.55)');
-  glow.addColorStop(1, 'rgba(111, 242, 255, 0)');
-  ctx.fillStyle = glow;
+  const color = '111, 242, 255';
+  // Ripple expanding and fading, once a second.
+  const phase = (t.age + t.seed) % 1;
+  ctx.strokeStyle = `rgba(${color}, ${0.5 * (1 - phase)})`;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 2.2 * pulse, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(0, 0, r * (1 + phase * 0.8), 0, Math.PI * 2);
+  ctx.stroke();
 
-  const core = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 0, 0, 0, r * pulse);
-  core.addColorStop(0, '#ffffff');
-  core.addColorStop(0.45, '#9ff7ff');
-  core.addColorStop(1, '#2fa9e0');
-  ctx.fillStyle = core;
+  // Faint tint inside, then the ring itself.
+  ctx.fillStyle = `rgba(${color}, 0.1)`;
   ctx.beginPath();
-  ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
+  ctx.shadowColor = `rgb(${color})`;
+  ctx.shadowBlur = 10;
+  ctx.strokeStyle = `rgba(${color}, 0.95)`;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
 
-  // Three sparks on a slow orbit (the tidbit itself already spins).
-  ctx.fillStyle = '#e6fdff';
-  for (let i = 0; i < 3; i++) {
-    const a = t.age * 3 + (i * Math.PI * 2) / 3;
-    ctx.beginPath();
-    ctx.arc(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6, Math.max(1, r * 0.13), 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.fillStyle = '#e9feff';
+  drawBolt(ctx, 0, 0, r * 1.25);
+  ctx.shadowBlur = 0;
 };

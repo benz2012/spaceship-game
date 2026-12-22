@@ -251,9 +251,10 @@ export class Game {
     this.loop.start();
   }
 
-  /** Tidbits wait while the player idles, is in the starting area, or at a station (see TIDBIT_SPAWN_RULES). */
+  /** Tidbits wait during a mission, or while the player idles, is in the starting area, or at a station (see TIDBIT_SPAWN_RULES). */
   private tidbitsMaySpawn(): boolean {
     const p = this.player.pos;
+    if (this.missions.route) return false; // nothing distracting from (or farmable on) a mission
     if (this.activity.secondsStill >= TIDBIT_SPAWN_RULES.maxStillSeconds) return false;
     if (distance(p, PLAYER_SPAWN) <= TIDBIT_SPAWN_RULES.startAreaRadius) return false;
     return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_SPAWN_RULES.stationMargin);

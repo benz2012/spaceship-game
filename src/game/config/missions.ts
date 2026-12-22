@@ -6,7 +6,7 @@ import { GOVERNED_NAME } from './lore';
 import { FREIGHTER, TRADING_HUB } from './tuning';
 
 /** Why a mission ended early. */
-export type MissionFailure = 'leftRoute' | 'cargoDestroyed' | 'shipDestroyed';
+export type MissionFailure = 'leftRoute' | 'cargoDestroyed' | 'shipDestroyed' | 'timeUp';
 
 /**
  * Something placed along a route, by distance along it (units) and sideways
@@ -37,6 +37,8 @@ export interface MissionDefinition {
   /** Shown when it fails, by reason; "return to try again" is added. */
   readonly failText: Readonly<Record<MissionFailure, string>>;
   readonly reward: Cost;
+  /** Seconds from accepting to docking at the destination, or it fails. */
+  readonly timeLimitSeconds: number;
   readonly cargo: {
     /** Hits it can take; every point of damage to the ship also hits the cargo. */
     readonly integrity: number;
@@ -87,7 +89,7 @@ export const MISSIONS = {
     briefing: [
       `You've got the look of someone who isn't on a ${GOVERNED_NAME} list yet. Good.`,
       `I've got a hold full of something the ${GOVERNED_NAME} want badly and won't buy from the likes of me. They'll buy it from you. Take it to ${TRADING_HUB.name}.`,
-      `Fly the route I give you. My people watch it, and nobody else does. Stray from it and the deal's off. Scratch up the crates and the deal's off.`,
+      `Fly the route I give you. My people watch it, and nobody else does. Stray from it and the deal's off. Scratch up the crates and the deal's off. Keep the buyer waiting and the deal's off.`,
     ],
     acceptLabel: 'Load the cargo',
     activeText: `${TRADING_HUB.name} is at the end of the route. Don't keep them waiting.`,
@@ -97,8 +99,11 @@ export const MISSIONS = {
       leftRoute: `You strayed from the route and the watchers lost you. The deal's off.`,
       cargoDestroyed: `The crates didn't survive the trip.`,
       shipDestroyed: `Your ship went down, and the cargo with it.`,
+      timeUp: `Too slow. The buyer's window closed before you made it.`,
     },
     reward: { matter: 30 },
+    // A clean run at base speed takes about a minute.
+    timeLimitSeconds: 80,
     cargo: {
       integrity: 6,
       modifiers: [

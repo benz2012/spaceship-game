@@ -517,6 +517,11 @@ button.danger.armed {
   gap: 10px;
   margin-top: 10px;
 }
+.mission-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .mission-reward {
   display: flex;
   align-items: center;

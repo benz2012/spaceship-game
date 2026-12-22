@@ -11,6 +11,18 @@ import type { Station } from './Station';
 import type { Tidbit } from './Tidbit';
 import type { Target, Weapon } from './Weapon';
 
+/** A buff or nerf from one tidbit on one ship, with time left (for display). */
+export interface ActiveTimedEffect {
+  readonly ship: Ship;
+  /** The tidbit kind that gave it. */
+  readonly from: Tidbit['def'];
+  /** Seconds it lasts in total, and how many are left. */
+  readonly seconds: number;
+  remaining: number;
+  /** Each stat change and the seconds left until it's removed. */
+  readonly parts: { remove: () => void; remaining: number }[];
+}
+
 export interface WorldEvents {
   weaponFired: { ship: Ship; weapon: Weapon };
   shipDamaged: { ship: Ship; amount: number };
@@ -48,6 +60,8 @@ export class World {
   pickups: Pickup[] = [];
   stations: Station[] = [];
   tidbits: Tidbit[] = [];
+  /** Buffs and nerfs running on ships. */
+  timedEffects: ActiveTimedEffect[] = [];
   /** Seconds simulated so far; handy for animation. */
   time = 0;
 
@@ -74,6 +88,7 @@ export class World {
   update(dt: number): void {
     this.time += dt;
     this.scheduler.update(dt);
+    this.updateTimedEffects(dt);
     for (const ship of this.ships) ship.update(dt, this);
     this.separateShips();
     for (const station of this.stations) station.update(dt, this);
@@ -285,7 +300,7 @@ export class World {
         t.knockVel = add(t.knockVel, scale(n, contact.knockback));
         if (contact.bump > 0) ship.vel = add(ship.vel, scale(n, -contact.bump));
         this.events.emit('tidbitContact', { tidbit: t, ship });
-        for (const effect of contact.effects ?? []) this.applyTimedEffect(ship, t, effect);
+        if (contact.effects?.length) this.applyTimedEffects(ship, t, contact.effects);
         if (contact.consume) {
           t.alive = false;
           this.events.emit('tidbitConsumed', { tidbit: t, ship });
@@ -296,10 +311,39 @@ export class World {
     }
   }
 
-  /** A buff or nerf from a tidbit, removed again after its duration. */
-  private applyTimedEffect(ship: Ship, t: Tidbit, effect: TimedStatEffect): void {
-    const remove = ship.stats.addModifier(effect.stat, { ...effect.modifier, source: `tidbit:${t.def.id}` });
-    this.scheduler.after(effect.seconds, remove);
+  /**
+   * A tidbit's buffs or nerfs, each removed again after its duration. Getting
+   * the same kind again while it's running restarts it rather than stacking.
+   */
+  private applyTimedEffects(ship: Ship, t: Tidbit, effects: readonly TimedStatEffect[]): void {
+    const existing = this.timedEffects.find((e) => e.ship === ship && e.from.id === t.def.id);
+    if (existing) {
+      for (const part of existing.parts) part.remove();
+      this.timedEffects = this.timedEffects.filter((e) => e !== existing);
+    }
+    const source = `tidbit:${t.def.id}`;
+    const seconds = Math.max(...effects.map((e) => e.seconds));
+    this.timedEffects.push({
+      ship,
+      from: t.def,
+      seconds,
+      remaining: seconds,
+      parts: effects.map((e) => ({
+        remove: ship.stats.addModifier(e.stat, { ...e.modifier, source }),
+        remaining: e.seconds,
+      })),
+    });
+  }
+
+  private updateTimedEffects(dt: number): void {
+    for (const effect of this.timedEffects) {
+      effect.remaining -= dt;
+      for (const part of effect.parts) {
+        part.remaining -= dt;
+        if (part.remaining <= 0) part.remove();
+      }
+    }
+    this.timedEffects = this.timedEffects.filter((e) => e.remaining > 0);
   }
 
   private damage(ship: Ship, amount: number): void {

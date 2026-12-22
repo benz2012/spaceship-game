@@ -9,6 +9,7 @@ import { Freighter } from '../world/Freighter';
 import { TradingHub } from '../world/TradingHub';
 import type { Missions } from '../world/Missions';
 import type { MissionDefinition } from '../config/missions';
+import { formatClock } from '../hud/MissionTracker';
 import type { DockableStation } from '../world/Station';
 import { costEntries, type Cost } from '../world/Wallet';
 import { POSITION_ICON_SVG } from '../render/position';
@@ -226,7 +227,10 @@ export class StationUI {
     const foot =
       status === 'available'
         ? `<div class="mission-foot">
-            <span class="mission-reward"><small>Reward</small>${price(def.reward)}</span>
+            <span class="mission-terms">
+              <span class="mission-reward"><small>Reward</small>${price(def.reward)}</span>
+              <span class="mission-reward"><small>Time</small>${formatClock(def.timeLimitSeconds)}</span>
+            </span>
             <button class="mission-accept" data-accept="${def.id}">${esc(def.acceptLabel)}</button>
           </div>`
         : '';

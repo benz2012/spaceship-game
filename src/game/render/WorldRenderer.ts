@@ -5,7 +5,7 @@ import type { Ship } from '../world/Ship';
 import type { World } from '../world/World';
 import { drawMatterBlob } from './matter';
 import { drawStation } from './stations';
-import { drawTidbit } from './tidbits';
+import { drawBolt, drawTidbit } from './tidbits';
 import { drawBackArrow, drawMissionMarker, drawRoute } from './missions';
 import type { MissionMarker } from '../world/Missions';
 import type { Route } from '../world/Route';
@@ -35,6 +35,7 @@ export class WorldRenderer {
     for (const station of world.stations) drawStation(ctx, station, cam, world.time);
 
     if (player.active) this.drawRangeRings(ctx, world, player);
+    if (player.active) this.drawBoostTimer(ctx, world, player);
 
     for (const pickup of world.pickups) {
       const p = cam.toScreen(pickup.pos);
@@ -104,6 +105,42 @@ export class WorldRenderer {
       ctx.arc(p.x, p.y, weapon.range * this.camera.pxPerUnit, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  /**
+   * While a speed boost runs: a cyan ring around the ship that drains
+   * clockwise from the top as time runs out, with a bolt where it starts.
+   * Blinks in the last second.
+   */
+  private drawBoostTimer(ctx: CanvasRenderingContext2D, world: World, ship: Ship): void {
+    const boost = world.timedEffects.find((e) => e.ship === ship && e.from.look === 'boost');
+    if (!boost) return;
+    if (boost.remaining < 1 && Math.floor(boost.remaining * 8) % 2 === 0) return;
+    const p = this.camera.toScreen(ship.pos);
+    const r = (ship.radius + 0.38) * this.camera.pxPerUnit;
+    const frac = Math.max(0, boost.remaining / boost.seconds);
+    const top = -Math.PI / 2;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(111, 242, 255, 0.15)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(111, 242, 255, 0.9)';
+    ctx.shadowColor = '#6ff2ff';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, top, top + frac * Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(5, 6, 15, 0.9)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - r, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e9feff';
+    drawBolt(ctx, p.x, p.y - r, 12);
     ctx.restore();
   }
 

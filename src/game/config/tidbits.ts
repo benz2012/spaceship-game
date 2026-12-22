@@ -133,7 +133,7 @@ export const TIDBITS = {
     look: 'satellite',
     nameLabel: false,
     parallax: 0.75,
-    opacity: 0.8,
+    opacity: 0.64,
     radius: 0.18, // about twice the shuttles around Adiaphoron
     health: null,
     loot: {},
@@ -153,7 +153,7 @@ export const TIDBITS = {
     look: 'starship',
     nameLabel: false,
     parallax: 0.75,
-    opacity: 0.8,
+    opacity: 0.4,
     radius: 0.18,
     health: null,
     loot: {},
@@ -193,6 +193,29 @@ export const MISSION_TIDBITS = {
     followsSpawnRules: false,
     contact: { damage: 1, knockback: 0, bump: 1.2, cooldown: 0.8, anchored: true },
   },
+  /**
+   * Drifts across a route ahead of the ship. Pure obstacle: can't be shot
+   * (so the gun doesn't waste itself on them) and drops nothing.
+   */
+  routeDrifter: {
+    id: 'routeDrifter',
+    name: 'Asteroid',
+    look: 'asteroid',
+    nameLabel: false,
+    parallax: 1,
+    opacity: 1,
+    radius: 0.3,
+    health: null,
+    loot: {},
+    count: 0,
+    spawn: { kind: 'drift', speed: [1.5, 2.5] },
+    lifetime: null,
+    fadeSeconds: 0.6,
+    respawnSeconds: 0,
+    respawnFrom: 'gone',
+    followsSpawnRules: false,
+    contact: { damage: 1, knockback: 2.5, bump: 0.6, cooldown: 0.8 },
+  },
   /** Fly through it for a few seconds of extra speed. */
   speedBoost: {
     id: 'speedBoost',
@@ -201,7 +224,7 @@ export const MISSION_TIDBITS = {
     nameLabel: false,
     parallax: 1,
     opacity: 1,
-    radius: 0.22,
+    radius: 0.3,
     health: null,
     loot: {},
     count: 0,
