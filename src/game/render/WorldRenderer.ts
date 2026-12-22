@@ -6,17 +6,31 @@ import type { World } from '../world/World';
 import { drawMatterBlob } from './matter';
 import { drawStation } from './stations';
 import { drawTidbit } from './tidbits';
+import { drawBackArrow, drawMissionMarker, drawRoute } from './missions';
+import type { MissionMarker } from '../world/Missions';
+import type { Route } from '../world/Route';
+
+/** Mission things drawn into the world. */
+export interface MissionOverlay {
+  readonly route: Route | null;
+  readonly markers: readonly MissionMarker[];
+  /** While off the route: the nearest point back on it. */
+  readonly backTo: Vec2 | null;
+}
 
 /** Draws everything in world space: range rings, shots, ships, effects. */
 export class WorldRenderer {
   constructor(private readonly camera: Camera) {}
 
-  render(ctx: CanvasRenderingContext2D, world: World, player: Ship): void {
+  render(ctx: CanvasRenderingContext2D, world: World, player: Ship, mission: MissionOverlay): void {
     const cam = this.camera;
     const ppu = cam.pxPerUnit;
 
     // Scenery on farther-back layers goes behind everything else.
     for (const t of world.tidbits) if (t.def.parallax < 1) drawTidbit(ctx, t, cam);
+
+    // The mission route lies under everything on the player's layer.
+    if (mission.route) drawRoute(ctx, mission.route, cam, world.time, mission.backTo !== null);
 
     for (const station of world.stations) drawStation(ctx, station, cam, world.time);
 
@@ -65,6 +79,9 @@ export class WorldRenderer {
     }
 
     for (const effect of world.effects) effect.draw(ctx, cam);
+
+    for (const marker of mission.markers) drawMissionMarker(ctx, marker, cam, world.time);
+    if (mission.backTo && player.alive) drawBackArrow(ctx, player.pos, mission.backTo, cam, world.time);
   }
 
   /**

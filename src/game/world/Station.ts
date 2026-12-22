@@ -12,6 +12,8 @@ export interface Station {
   readonly pos: Vec2;
   /** Service area, world units. */
   readonly radius: number;
+  /** Kept off the minimap until the player has been near it (or a mission points there). */
+  readonly hiddenUntilFound?: boolean;
   update(dt: number, world: World): void;
 }
 

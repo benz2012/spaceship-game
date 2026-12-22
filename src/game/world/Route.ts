@@ -1,0 +1,128 @@
+import { add, normalize, scale, sub, type Vec2 } from '../core/math';
+
+/** A corner of a route and how wide the lane is there (full width, units). */
+export interface RoutePoint {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+}
+
+/** Where a position sits relative to a route. */
+export interface RouteProjection {
+  /** Distance along the route to the nearest centerline point, units. */
+  readonly along: number;
+  /** Distance from the centerline, units. */
+  readonly offset: number;
+  /** Half the lane's width at that point. */
+  readonly halfWidth: number;
+  /** The nearest centerline point. */
+  readonly closest: Vec2;
+}
+
+/**
+ * A lane through space: a polyline whose width can change from corner to
+ * corner (it narrows into gates). Things along it are placed by distance
+ * along the route and a sideways fraction of the lane's half-width, so a
+ * route can be redrawn without re-placing everything by hand.
+ */
+export class Route {
+  /** Distance along the route at each point. */
+  private readonly cumulative: number[] = [0];
+  readonly length: number;
+
+  constructor(readonly points: readonly RoutePoint[]) {
+    for (let i = 1; i < points.length; i++)
+      this.cumulative.push(this.cumulative[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+    this.length = this.cumulative[this.cumulative.length - 1];
+  }
+
+  get start(): Vec2 {
+    return this.points[0];
+  }
+
+  get end(): Vec2 {
+    return this.points[this.points.length - 1];
+  }
+
+  /** The segment containing distance `along`, and how far into it (0..1). */
+  private locate(along: number): { i: number; t: number } {
+    const s = Math.max(0, Math.min(this.length, along));
+    let i = 0;
+    while (i < this.points.length - 2 && this.cumulative[i + 1] < s) i++;
+    const segment = this.cumulative[i + 1] - this.cumulative[i];
+    return { i, t: segment > 0 ? (s - this.cumulative[i]) / segment : 0 };
+  }
+
+  /** Unit direction of travel at distance `along`. */
+  directionAt(along: number): Vec2 {
+    const { i } = this.locate(along);
+    return normalize(sub(this.points[i + 1], this.points[i]));
+  }
+
+  halfWidthAt(along: number): number {
+    const { i, t } = this.locate(along);
+    return (this.points[i].width + (this.points[i + 1].width - this.points[i].width) * t) / 2;
+  }
+
+  /**
+   * A point `along` the route; `side` moves it sideways as a fraction of the
+   * half-width there: +1 is the right-hand edge (facing along the route),
+   * -1 the left, and beyond ±1 is outside the lane.
+   */
+  at(along: number, side = 0): Vec2 {
+    const { i, t } = this.locate(along);
+    const a = this.points[i];
+    const b = this.points[i + 1];
+    const center = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    return add(center, scale(rightOf(this.directionAt(along)), side * this.halfWidthAt(along)));
+  }
+
+  /** Where `p` is relative to the route: nearest centerline point, how far off it, how wide the lane is there. */
+  project(p: Vec2): RouteProjection {
+    let best: RouteProjection | null = null;
+    for (let i = 0; i < this.points.length - 1; i++) {
+      const a = this.points[i];
+      const b = this.points[i + 1];
+      const ab = sub(b, a);
+      const len2 = ab.x * ab.x + ab.y * ab.y;
+      const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / len2)) : 0;
+      const closest = { x: a.x + ab.x * t, y: a.y + ab.y * t };
+      const offset = Math.hypot(p.x - closest.x, p.y - closest.y);
+      if (best && offset >= best.offset) continue;
+      best = {
+        along: this.cumulative[i] + Math.sqrt(len2) * t,
+        offset,
+        halfWidth: (a.width + (b.width - a.width) * t) / 2,
+        closest,
+      };
+    }
+    return best!;
+  }
+
+  /**
+   * The lane's two edges as polylines (mitered at corners), for drawing:
+   * right edge first, then left, both in travel order.
+   */
+  edges(): { right: Vec2[]; left: Vec2[] } {
+    const right: Vec2[] = [];
+    const left: Vec2[] = [];
+    const n = this.points.length;
+    for (let i = 0; i < n; i++) {
+      const p = this.points[i];
+      const before = i > 0 ? rightOf(normalize(sub(p, this.points[i - 1]))) : null;
+      const after = i < n - 1 ? rightOf(normalize(sub(this.points[i + 1], p))) : null;
+      let normal = before && after ? normalize(add(before, after)) : (before ?? after)!;
+      // Miter: push the corner out so the edge stays parallel on both sides.
+      const along = after ?? before!;
+      const cos = normal.x * along.x + normal.y * along.y;
+      const h = (p.width / 2) / Math.max(0.5, cos);
+      normal = scale(normal, h);
+      right.push(add(p, normal));
+      left.push(sub(p, normal));
+    }
+    return { right, left };
+  }
+}
+
+/** The right-hand normal of a direction (world y up). */
+export const rightOf = (d: Vec2): Vec2 => ({ x: d.y, y: -d.x });

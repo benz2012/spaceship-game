@@ -462,3 +462,149 @@ button.danger.armed {
   border-color: #ff4d6d;
   color: #fff;
 }
+
+/* --- Missions --- */
+.sheet-note {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.6;
+  font-style: italic;
+}
+.mission {
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  border-radius: 14px;
+  background: rgba(255, 209, 102, 0.05);
+}
+.mission.is-complete {
+  border-color: rgba(var(--ui-accent-rgb), 0.25);
+  background: rgba(var(--ui-accent-rgb), 0.04);
+}
+.mission-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.mission-title {
+  font-weight: 700;
+  font-size: 16px;
+  color: #ffd166;
+}
+.mission-chip {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 209, 102, 0.15);
+  color: #ffd166;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mission.is-complete .mission-chip {
+  background: rgba(94, 255, 200, 0.15);
+  color: var(--ui-mint);
+}
+.mission-text {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+.mission-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.mission-reward {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 15px;
+  color: #d6dbe2;
+}
+.mission-reward small {
+  margin-right: 2px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.mission-accept {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffd166;
+  color: #2a1d00;
+  font: 700 14px system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+}
+.mission-accept:active {
+  transform: scale(0.97);
+}
+
+.mission-banner {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 128px);
+  width: min(88vw, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 209, 102, 0.6);
+  border-radius: 14px;
+  background: rgba(8, 16, 32, 0.88);
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.25);
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--ui-text);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s ease;
+}
+.mission-banner.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.mission-banner.is-failed {
+  border-color: rgba(255, 77, 109, 0.7);
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.3);
+}
+.mission-banner.is-complete {
+  border-color: rgba(94, 255, 200, 0.7);
+  box-shadow: 0 0 18px rgba(94, 255, 200, 0.3);
+}
+.mission-kicker {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffd166;
+}
+.mission-banner.is-failed .mission-kicker {
+  color: #ff4d6d;
+}
+.mission-banner.is-complete .mission-kicker {
+  color: var(--ui-mint);
+}
+.mission-banner-title {
+  font-size: 17px;
+}
+.mission-banner-text {
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+.mission-banner-reward {
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--ui-mint);
+}

@@ -15,6 +15,7 @@ export const drawTidbit = (ctx: CanvasRenderingContext2D, t: Tidbit, camera: Cam
   } else {
     ctx.rotate(t.angle);
     if (t.def.look === 'asteroid') drawAsteroid(ctx, t, r);
+    else if (t.def.look === 'boost') drawBoost(ctx, t, r);
     else drawSatellite(ctx, t, r);
   }
   ctx.restore();
@@ -133,4 +134,34 @@ const drawStarship = (ctx: CanvasRenderingContext2D, _t: Tidbit, r: number): voi
   ctx.fill();
   ctx.fillStyle = '#ff8a3d';
   ctx.fillRect(-1, 3, 2, 2);
+};
+
+/** A pulsing orb of electric blue with sparks circling it: fly through for speed. */
+const drawBoost = (ctx: CanvasRenderingContext2D, t: Tidbit, r: number): void => {
+  const pulse = 1 + 0.12 * Math.sin(t.age * 6 + t.seed);
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2 * pulse);
+  glow.addColorStop(0, 'rgba(111, 242, 255, 0.55)');
+  glow.addColorStop(1, 'rgba(111, 242, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 2.2 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  const core = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 0, 0, 0, r * pulse);
+  core.addColorStop(0, '#ffffff');
+  core.addColorStop(0.45, '#9ff7ff');
+  core.addColorStop(1, '#2fa9e0');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Three sparks on a slow orbit (the tidbit itself already spins).
+  ctx.fillStyle = '#e6fdff';
+  for (let i = 0; i < 3; i++) {
+    const a = t.age * 3 + (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6, Math.max(1, r * 0.13), 0, Math.PI * 2);
+    ctx.fill();
+  }
 };

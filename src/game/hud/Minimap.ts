@@ -3,6 +3,9 @@ import { length, scale, sub } from '../core/math';
 import type { Faction, Ship } from '../world/Ship';
 import type { World } from '../world/World';
 import { drawStationBlip } from '../render/stations';
+import { drawMinimapMarker } from '../render/missions';
+import type { MissionMarker } from '../world/Missions';
+import type { Station } from '../world/Station';
 
 const BLIP_COLORS: Record<Faction, string> = {
   player: MINIMAP.playerColor,
@@ -21,6 +24,9 @@ export const drawMinimap = (
   player: Ship,
   cx: number,
   cy: number,
+  markers: readonly MissionMarker[],
+  /** Whether the player knows about a station (hidden ones only show once found). */
+  isKnown: (station: Station) => boolean,
 ): void => {
   const r = MINIMAP.radiusPx;
   const pxPerUnit = r / MINIMAP.rangeUnits;
@@ -48,6 +54,7 @@ export const drawMinimap = (
   const rim = r - 4;
   // Stations are landmarks: beyond range they stay pinned to the rim, dimmed.
   for (const station of world.stations) {
+    if (!isKnown(station)) continue;
     let o = scale(sub(station.pos, player.pos), pxPerUnit);
     const d = length(o);
     const outside = d > rim - 4;
@@ -77,6 +84,16 @@ export const drawMinimap = (
     // World y is up, screen y is down.
     ctx.arc(cx + offset.x, cy - offset.y, outside ? 2 : 2.5, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Mission markers: like stations, pinned to the rim when far away.
+  for (const marker of markers) {
+    let o = scale(sub(marker.pos, player.pos), pxPerUnit);
+    const d = length(o);
+    const outside = d > rim - 6;
+    if (outside) o = scale(o, (rim - 6) / d);
+    // Inside range, sit just above the station's own blip.
+    drawMinimapMarker(ctx, marker.glyph, cx + o.x, cy - o.y - (outside ? 0 : 9));
   }
 
   ctx.globalAlpha = player.frozen ? 0.5 : 1;

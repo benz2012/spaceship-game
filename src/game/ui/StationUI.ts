@@ -5,6 +5,10 @@ import type { Upgrades } from '../progression/Upgrades';
 import type { Ship } from '../world/Ship';
 import { RepairOutpost } from '../world/RepairOutpost';
 import { SpaceStation } from '../world/SpaceStation';
+import { Freighter } from '../world/Freighter';
+import { TradingHub } from '../world/TradingHub';
+import type { Missions } from '../world/Missions';
+import type { MissionDefinition } from '../config/missions';
 import type { DockableStation } from '../world/Station';
 import { costEntries, type Cost } from '../world/Wallet';
 import { POSITION_ICON_SVG } from '../render/position';
@@ -68,6 +72,7 @@ export class StationUI {
     private readonly player: Ship,
     private readonly upgrades: Upgrades,
     private readonly licenses: Licenses,
+    private readonly missions: Missions,
   ) {
     // Keep the hint clear of the minimap in the bottom-left corner.
     document.documentElement.style.setProperty('--minimap-space', `${10 + MINIMAP.radiusPx * 2 + 12}px`);
@@ -143,6 +148,11 @@ export class StationUI {
       this.close();
       return;
     }
+    const accept = target.closest<HTMLButtonElement>('button[data-accept]');
+    if (accept) {
+      if (this.missions.accept(accept.dataset.accept!)) this.close();
+      return;
+    }
     if (!(station instanceof SpaceStation)) return;
     if (target.closest('button[data-license]')) {
       if (this.licenses.purchase(station.id, station.licenseCost)) this.renderAndFlash('license');
@@ -189,7 +199,46 @@ export class StationUI {
           .map((def) => this.renderUpgrade(def, licensed))
           .join('')}
       </ul>`;
+    if (station instanceof Freighter)
+      return `
+      <hr />
+      <h3 class="sheet-section">Contract</h3>
+      ${this.missions
+        .offeredAt(station.id)
+        .map((def) => this.renderMission(def))
+        .join('')}`;
+    if (station instanceof TradingHub)
+      return `
+      <hr />
+      <h3 class="sheet-section">Trading Floor</h3>
+      <p class="sheet-note">No open contracts for an unregistered pilot.</p>`;
     return '';
+  }
+
+  /** A mission card: the offer with Accept, or how it's going, or done. */
+  private renderMission(def: MissionDefinition): string {
+    const status = this.missions.status(def.id);
+    const chip = { available: 'Job', active: 'In progress', complete: 'Done' }[status];
+    const text =
+      status === 'available'
+        ? def.briefing.map((p) => `<p class="mission-text">${esc(p)}</p>`).join('')
+        : `<p class="mission-text">${esc(status === 'active' ? def.activeText : def.doneText)}</p>`;
+    const foot =
+      status === 'available'
+        ? `<div class="mission-foot">
+            <span class="mission-reward"><small>Reward</small>${price(def.reward)}</span>
+            <button class="mission-accept" data-accept="${def.id}">${esc(def.acceptLabel)}</button>
+          </div>`
+        : '';
+    return `
+      <article class="mission is-${status}" data-card="mission-${def.id}">
+        <div class="mission-head">
+          <span class="mission-title">${esc(def.title)}</span>
+          <span class="mission-chip">${chip}</span>
+        </div>
+        ${text}
+        ${foot}
+      </article>`;
   }
 
   /**
@@ -206,6 +255,7 @@ export class StationUI {
           <span class="trade-to">${heal} <small>hull</small></span>
         </div>`;
     }
+    if (!(station instanceof SpaceStation)) return '';
     return `
         <div class="sheet-balance" aria-label="Your Matter: ${matter}">
           <span class="balance-label">Your Matter</span>

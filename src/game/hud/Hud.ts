@@ -6,6 +6,16 @@ import { drawPositionIcon, roundCoord } from '../render/position';
 import { drawMatterBlob } from '../render/matter';
 import { drawMinimap } from './Minimap';
 import { drawWeaponIndicator } from './WeaponIndicator';
+import { drawMissionTracker, drawOffRouteWarning } from './MissionTracker';
+import type { MissionHud, MissionMarker } from '../world/Missions';
+import type { Station } from '../world/Station';
+
+/** Mission state the HUD shows. */
+export interface HudMission {
+  readonly active: MissionHud | null;
+  readonly markers: readonly MissionMarker[];
+  readonly isKnown: (station: Station) => boolean;
+}
 
 const MARGIN = 10;
 /** Most cells the hull bar is divided into before each cell covers more hull. */
@@ -34,7 +44,7 @@ export class Hud {
 
   constructor(private readonly screen: Screen) {}
 
-  render(ctx: CanvasRenderingContext2D, world: World, player: Ship): void {
+  render(ctx: CanvasRenderingContext2D, world: World, player: Ship, mission: HudMission): void {
     const { width, height, safe } = this.screen;
     const top = safe.top + MARGIN;
     const left = safe.left + MARGIN;
@@ -50,7 +60,21 @@ export class Hud {
     const panelW = Math.min(width * HUD.panelWidthFraction, x + WEAPON_R - 10 - left);
     this.drawStatusPanel(ctx, player, left, top, panelW);
 
-    drawMinimap(ctx, world, player, left + MINIMAP.radiusPx, height - safe.bottom - MARGIN - MINIMAP.radiusPx);
+    drawMinimap(
+      ctx,
+      world,
+      player,
+      left + MINIMAP.radiusPx,
+      height - safe.bottom - MARGIN - MINIMAP.radiusPx,
+      mission.markers,
+      mission.isKnown,
+    );
+
+    const m = mission.active;
+    if (m) {
+      drawMissionTracker(ctx, m, left, top + PANEL_H + 8, Math.min(panelW, 240));
+      if (m.outsideFor > 0 && !player.frozen) drawOffRouteWarning(ctx, m, width, height, world.time);
+    }
 
     if (player.frozen) this.drawRespawnCountdown(ctx, player, width / 2, height * 0.3);
   }

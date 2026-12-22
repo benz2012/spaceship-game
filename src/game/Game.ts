@@ -1,14 +1,21 @@
 import {
   CAMERA,
   ENEMY_FIELD,
+  FREIGHTER,
+  MINIMAP,
   PICKUPS,
   PLAYER_SPAWN,
   REPAIR_OUTPOST,
   RESPAWN_FREEZE_SECONDS,
   RESPAWN_HEALTH,
   SPACE_STATION,
+  TRADING_HUB,
   UNIT_PX,
 } from './config/tuning';
+import { Freighter } from './world/Freighter';
+import { TradingHub } from './world/TradingHub';
+import { Missions } from './world/Missions';
+import { MissionUI } from './ui/MissionUI';
 import { seededRng } from './core/rng';
 import { Camera } from './engine/Camera';
 import { Input } from './engine/Input';
@@ -31,7 +38,7 @@ import { PlayerActivity } from './world/PlayerActivity';
 import { TidbitSpawner } from './world/TidbitSpawner';
 import { Pickup } from './world/Pickup';
 import { RepairOutpost } from './world/RepairOutpost';
-import { isDockable } from './world/Station';
+import { isDockable, type Station } from './world/Station';
 import type { Ship } from './world/Ship';
 import { createPlayerShip, createSentry } from './world/shipFactory';
 import { SpaceStation } from './world/SpaceStation';
@@ -64,6 +71,11 @@ export class Game {
   readonly activity: PlayerActivity;
   /** One per tidbit kind; keeps each topped up on the map. */
   private readonly tidbitSpawners: TidbitSpawner[] = [];
+  /** One-time missions: offers, the one in progress, and which are done. */
+  readonly missions: Missions;
+  private readonly missionUI = new MissionUI();
+  /** Ids of hidden stations the player has found (they then show on the minimap). */
+  private readonly discovered = new Set<string>();
   /** Off once the save has been wiped, so nothing re-saves before the reload. */
   private savingEnabled = true;
 
@@ -102,11 +114,28 @@ export class Game {
         SPACE_STATION.licenseCost,
       ),
     );
+    this.world.addStation(
+      new Freighter(FREIGHTER.id, FREIGHTER.name, FREIGHTER.description, FREIGHTER.position, FREIGHTER.radius, FREIGHTER.heading),
+    );
+    this.world.addStation(
+      new TradingHub(TRADING_HUB.id, TRADING_HUB.name, TRADING_HUB.description, TRADING_HUB.position, TRADING_HUB.radius),
+    );
+
+    // Missions: offered at their giver, announced as they start and end.
+    this.missions = new Missions(this.world, this.player, {
+      accepted: (def) => this.missionUI.accepted(def, this.stationName(def.destination)),
+      failed: (def, reason) => this.missionUI.failed(def, reason),
+      completed: (def) => {
+        this.missionUI.completed(def);
+        this.stationUI.refresh();
+        this.save();
+      },
+    });
 
     // Docking at a station offers its sheet (station info + its services).
     this.upgrades = new Upgrades(this.player);
     this.licenses = new Licenses(this.player.wallet!);
-    this.stationUI = new StationUI(this.player, this.upgrades, this.licenses);
+    this.stationUI = new StationUI(this.player, this.upgrades, this.licenses, this.missions);
     this.world.events.on('shipDocked', ({ ship, station }) => {
       if (ship === this.player && isDockable(station)) this.stationUI.dock(station);
     });
@@ -154,8 +183,13 @@ export class Game {
     this.world.events.on('tidbitDestroyed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
     this.world.events.on('tidbitConsumed', ({ tidbit }) => dropLoot(this.world, tidbit.pos, tidbit.def.loot));
 
-    // Feedback: ramming a tidbit kicks up dust.
+    // Feedback: ramming a tidbit kicks up dust; grabbing a boost flashes.
     this.world.events.on('tidbitContact', ({ tidbit, ship }) => {
+      if (tidbit.def.contact?.consume) {
+        this.world.addEffect(new Explosion(tidbit.pos, '#6ff2ff', 0.6, 0.3));
+        if (tidbit.def.look === 'boost') this.world.addEffect(new FloatingText(() => ship.pos, 'BOOST', '#6ff2ff'));
+        return;
+      }
       const at = { x: (tidbit.pos.x + ship.pos.x) / 2, y: (tidbit.pos.y + ship.pos.y) / 2 };
       this.world.addEffect(new Explosion(at, '#b8ad9c', 0.35, 0.35));
     });
@@ -213,6 +247,24 @@ export class Game {
     return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_SPAWN_RULES.stationMargin);
   }
 
+  private stationName(id: string): string {
+    const station = this.world.stations.find((s) => isDockable(s) && s.id === id);
+    return station && isDockable(station) ? station.name : id;
+  }
+
+  /** Hidden stations show on the minimap once found: been near, or a mission points there. */
+  private isKnown(station: Station): boolean {
+    return !station.hiddenUntilFound || (isDockable(station) && this.discovered.has(station.id));
+  }
+
+  private discoverStations(): void {
+    for (const s of this.world.stations) {
+      if (!s.hiddenUntilFound || !isDockable(s) || this.discovered.has(s.id)) continue;
+      if (this.missions.destination === s.id || distance(s.pos, this.player.pos) <= MINIMAP.rangeUnits)
+        this.discovered.add(s.id);
+    }
+  }
+
   /** Brings a destroyed enemy back at its home after `seconds` of game time. */
   private scheduleRespawn(ship: Ship, seconds: number): void {
     this.respawnAt.set(ship, this.world.time + seconds);
@@ -245,6 +297,8 @@ export class Game {
       pickups: this.world.pickups
         .filter((k) => k.alive)
         .map((k) => ({ currency: k.currency, amount: k.amount, pos: { ...k.pos } })),
+      missions: { completed: this.missions.completedIds() },
+      discovered: [...this.discovered],
     };
   }
 
@@ -254,6 +308,8 @@ export class Game {
     // Upgrades first: they change max hull, which caps the health set below.
     this.upgrades.restore(data.upgrades);
     this.licenses.restore(data.licenses);
+    this.missions.restore(data.missions?.completed ?? []);
+    for (const id of data.discovered ?? []) this.discovered.add(id);
     for (const [currency, amount] of Object.entries(data.player.wallet))
       p.wallet?.set(currency as Currency, amount);
     p.pos = { ...data.player.pos };
@@ -290,6 +346,8 @@ export class Game {
     this.activity.update(dt);
     for (const spawner of this.tidbitSpawners) spawner.update();
     this.world.update(dt);
+    this.missions.update(dt);
+    this.discoverStations();
     this.camera.follow(this.player.pos, this.player.normalizedVelocity, dt);
   }
 
@@ -299,9 +357,20 @@ export class Game {
     ctx.fillRect(0, 0, width, height);
 
     this.stars.render(ctx, this.camera, width, height);
-    this.worldRenderer.render(ctx, this.world, this.player);
+    const mission = this.missions.hud();
+    if (mission && mission.outsideFor > 0) this.missionUI.dismissInfo();
+    const markers = this.missions.markers();
+    this.worldRenderer.render(ctx, this.world, this.player, {
+      route: this.missions.route,
+      markers,
+      backTo: mission?.backTo ?? null,
+    });
     this.input.joystick.render(ctx);
-    this.hud.render(ctx, this.world, this.player);
+    this.hud.render(ctx, this.world, this.player, {
+      active: mission,
+      markers,
+      isKnown: (s) => this.isKnown(s),
+    });
     this.settingsUI.placeButton(this.hud.avatar);
   }
 }

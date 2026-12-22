@@ -35,6 +35,11 @@ export interface TidbitContact {
   readonly bump: number;
   /** Seconds before the same tidbit can affect a ship again. */
   readonly cooldown: number;
+  /**
+   * Immovable (e.g. rocks marking a mission route): the ship is pushed out
+   * and stopped instead of the tidbit being shoved.
+   */
+  readonly anchored?: boolean;
   /** Reward-style tidbits: disappear on touch and drop their loot. */
   readonly consume?: boolean;
   /** Buffs/nerfs applied to the ship on touch. */
@@ -46,7 +51,7 @@ export interface TidbitDefinition {
   /** Shown above it when the player is near (and, later, in a collection log). */
   readonly name: string;
   /** Picks the renderer in render/tidbits.ts. */
-  readonly look: 'asteroid' | 'satellite' | 'starship';
+  readonly look: 'asteroid' | 'satellite' | 'starship' | 'boost';
   /** Show its name above it when the player is near. Off for pure scenery. */
   readonly nameLabel: boolean;
   /**
@@ -160,5 +165,62 @@ export const TIDBITS = {
     respawnFrom: 'spawn',
     followsSpawnRules: false,
     contact: null,
+  },
+} as const satisfies Record<string, TidbitDefinition>;
+
+/**
+ * Tidbits that only missions place (along their routes), so no spawner
+ * keeps them topped up: count 0, and positions come from the mission.
+ */
+export const MISSION_TIDBITS = {
+  /** A rock fixed in place along a route. Can't be shot away; flying into it hurts. */
+  routeRock: {
+    id: 'routeRock',
+    name: 'Asteroid',
+    look: 'asteroid',
+    nameLabel: false,
+    parallax: 1,
+    opacity: 1,
+    radius: 0.4, // missions give each rock its own size
+    health: null,
+    loot: {},
+    count: 0,
+    spawn: { kind: 'fixed', position: { x: 0, y: 0 } },
+    lifetime: null,
+    fadeSeconds: 0.6,
+    respawnSeconds: 0,
+    respawnFrom: 'gone',
+    followsSpawnRules: false,
+    contact: { damage: 1, knockback: 0, bump: 1.2, cooldown: 0.8, anchored: true },
+  },
+  /** Fly through it for a few seconds of extra speed. */
+  speedBoost: {
+    id: 'speedBoost',
+    name: 'Speed Boost',
+    look: 'boost',
+    nameLabel: false,
+    parallax: 1,
+    opacity: 1,
+    radius: 0.22,
+    health: null,
+    loot: {},
+    count: 0,
+    spawn: { kind: 'fixed', position: { x: 0, y: 0 } },
+    lifetime: null,
+    fadeSeconds: 0.3,
+    respawnSeconds: 0,
+    respawnFrom: 'gone',
+    followsSpawnRules: false,
+    contact: {
+      damage: 0,
+      knockback: 0,
+      bump: 0,
+      cooldown: 0,
+      consume: true,
+      effects: [
+        { stat: 'maxSpeed', modifier: { op: 'mul', value: 1.6 }, seconds: 3 },
+        { stat: 'accelerationTime', modifier: { op: 'mul', value: 0.25 }, seconds: 3 },
+      ],
+    },
   },
 } as const satisfies Record<string, TidbitDefinition>;

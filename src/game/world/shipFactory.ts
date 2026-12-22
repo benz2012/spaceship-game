@@ -25,7 +25,8 @@ export const createPlayerShip = (input: Input, position: Vec2): Ship =>
     targetOrder: SHIPS.player.targetOrder,
   });
 
-export const createSentry = (position: Vec2): Ship =>
+/** `respawns: false` for one-off sentries, e.g. ones a mission places. */
+export const createSentry = (position: Vec2, respawns = true): Ship =>
   new Ship({
     type: 'sentry',
     name: SHIPS.sentry.name,
@@ -37,6 +38,6 @@ export const createSentry = (position: Vec2): Ship =>
     weapons: SHIPS.sentry.weapons.map((id) => new Weapon(WEAPONS[id])),
     position,
     loot: SHIPS.sentry.loot,
-    respawnSeconds: SHIPS.sentry.respawnSeconds,
+    respawnSeconds: respawns ? SHIPS.sentry.respawnSeconds : null,
     targetOrder: SHIPS.sentry.targetOrder,
   });

@@ -7,6 +7,10 @@ import type { SpaceStation } from '../world/SpaceStation';
 import type { Station } from '../world/Station';
 import { drawMatterBlob } from './matter';
 import { drawSpaceStation } from './spaceStation';
+import { drawFreighter } from './freighter';
+import { drawTradingHub } from './tradingHub';
+import type { Freighter } from '../world/Freighter';
+import type { TradingHub } from '../world/TradingHub';
 
 const MINT = '94, 255, 200';
 
@@ -14,6 +18,8 @@ const MINT = '94, 255, 200';
 export const drawStation = (ctx: CanvasRenderingContext2D, station: Station, camera: Camera, time: number): void => {
   if (station.kind === 'repairOutpost') drawRepairOutpost(ctx, station as RepairOutpost, camera, time);
   else if (station.kind === 'spaceStation') drawSpaceStation(ctx, station as SpaceStation, camera, time);
+  else if (station.kind === 'freighter') drawFreighter(ctx, station as Freighter, camera, time);
+  else if (station.kind === 'tradingHub') drawTradingHub(ctx, station as TradingHub, camera, time);
 };
 
 // --- Repair outpost -----------------------------------------------------------
@@ -230,9 +236,32 @@ const drawRepairOutpostLabel = (ctx: CanvasRenderingContext2D, outpost: RepairOu
   ctx.restore();
 };
 
-/** Minimap marker for stations: small green square for repair outposts, larger cyan diamond for space stations. */
+/**
+ * Minimap marker for stations: small green square for repair outposts,
+ * cyan diamond for space stations, gold hexagon for trading hubs, amber bar
+ * for freighters.
+ */
 export const drawStationBlip = (ctx: CanvasRenderingContext2D, station: Station, x: number, y: number): void => {
   ctx.lineWidth = 1.5;
+  if (station.kind === 'tradingHub') {
+    ctx.strokeStyle = MINIMAP.tradingHubColor;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i;
+      const px = x + Math.cos(a) * 5.5;
+      const py = y + Math.sin(a) * 5.5;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    return;
+  }
+  if (station.kind === 'freighter') {
+    ctx.fillStyle = MINIMAP.freighterColor;
+    ctx.fillRect(x - 4, y - 1.5, 8, 3);
+    return;
+  }
   if (station.kind === 'spaceStation') {
     ctx.strokeStyle = MINIMAP.spaceStationColor;
     ctx.beginPath();

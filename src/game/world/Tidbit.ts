@@ -30,12 +30,14 @@ export class Tidbit {
     readonly driftVel: Vec2,
     /** Seconds before it starts fading; Infinity = forever. */
     readonly lifetime: number,
+    /** Overrides the definition's size, e.g. rocks of different sizes along a route. */
+    private readonly size: number = def.radius,
   ) {
     this.health = def.health ?? Infinity;
   }
 
   get radius(): number {
-    return this.def.radius;
+    return this.size;
   }
 
   get name(): string {

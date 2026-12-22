@@ -268,10 +268,17 @@ export class World {
         if (!ship.wallet || !ship.active || !ship.isHitBy(t.pos, t.radius)) continue;
         const away = sub(t.pos, ship.pos);
         const n = length(away) > 1e-6 ? normalize(away) : { x: 0, y: 1 };
-        // Push it clear of the ship, and make sure it isn't closing on the ship.
-        t.pos = add(ship.pos, scale(n, ship.radius + t.radius));
-        const closing = dot(ship.vel, n) - dot(t.vel, n);
-        if (closing > 0) t.knockVel = add(t.knockVel, scale(n, closing));
+        if (contact.anchored) {
+          // It doesn't budge: put the ship back outside and stop it moving in.
+          ship.pos = sub(t.pos, scale(n, ship.radius + t.radius));
+          const into = dot(ship.vel, n);
+          if (into > 0) ship.vel = sub(ship.vel, scale(n, into));
+        } else {
+          // Push it clear of the ship, and make sure it isn't closing on the ship.
+          t.pos = add(ship.pos, scale(n, ship.radius + t.radius));
+          const closing = dot(ship.vel, n) - dot(t.vel, n);
+          if (closing > 0) t.knockVel = add(t.knockVel, scale(n, closing));
+        }
         if (t.contactCooldown > 0) break;
 
         t.contactCooldown = contact.cooldown;

@@ -1,3 +1,5 @@
+import { GOVERNED_NAME, ZONE_NAME } from './lore';
+
 /**
  * Global tuning knobs. Ship and weapon numbers live in ships.ts / weapons.ts.
  */
@@ -12,8 +14,8 @@ export const RESPAWN_FREEZE_SECONDS = 5;
 /** ...with only this much hull; the repair outpost gets them back to full. */
 export const RESPAWN_HEALTH = 1;
 
-/** The starting zone's name, used in station descriptions. */
-export const ZONE_NAME = 'Outlaw Territory';
+/** The starting zone's name (lives in lore.ts with the other names). */
+export { ZONE_NAME };
 
 /** Fly into the circle to trade Matter for hull. */
 export const REPAIR_OUTPOST = {
@@ -35,6 +37,30 @@ export const SPACE_STATION = {
   radius: 4,
   /** One-time price to use this station's services (upgrades). */
   licenseCost: { matter: 5 },
+} as const;
+
+/** An outlaw hauler past the sentry ring; gives the first mission. Dock to talk. */
+export const FREIGHTER = {
+  id: 'unmarked-freighter',
+  name: 'Unmarked Freighter',
+  description: 'An outlaw hauler idling past the sentry line, running dark. Its captain prefers to work through middlemen.',
+  position: { x: 30, y: -30 },
+  /** Docking circle; the hull itself is about half the size of the repair outpost. */
+  radius: 1.6,
+  /** Which way its nose points (0 = north, clockwise). */
+  heading: 2.2,
+} as const;
+
+/**
+ * A Vestaguard trading hub at the end of the first mission's route; the
+ * player's first step out of the starting zone. Off the minimap until found.
+ */
+export const TRADING_HUB = {
+  id: 'emporiot',
+  name: 'Emporiot',
+  description: `${GOVERNED_NAME} trading hub. Whatever crosses between ${ZONE_NAME} and ${GOVERNED_NAME} space passes through here, with the right papers.`,
+  position: { x: 138, y: -125 },
+  radius: 4.5,
 } as const;
 
 /** Where the first batch of enemies is scattered. */
@@ -112,4 +138,8 @@ export const MINIMAP = {
   pickupColor: 'rgba(170, 176, 186, 0.8)',
   stationColor: '#5effc8',
   spaceStationColor: '#7fd8ff',
+  tradingHubColor: '#f3d98b',
+  freighterColor: '#ffb347',
+  /** Mission markers (! for a job on offer, ? for where to deliver). */
+  missionColor: '#ffd166',
 } as const;

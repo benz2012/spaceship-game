@@ -83,10 +83,33 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   player's gun prefers enemies, then tidbits. The player's blaster leads
   moving targets; enemy guns don't, so you can still dodge them.
 - **Damage you take** pops a red "-N" over your ship, whatever caused it.
+- **Missions** are one-time jobs (`config/missions.ts`), run by `world/Missions.ts`.
+  A yellow **!** over a station (and on the minimap, pinned to the rim when far
+  away) means a job is on offer; dock there and read the offer in its sheet.
+  Accepting loads the cargo, which makes the ship heavier (stat modifiers
+  tagged `mission:cargo`), and lays out an amber route to the destination,
+  marked with a **?**. Leave the route for 3 s, lose all your cargo integrity
+  (every point of hull damage hits the cargo too) or lose your ship, and it
+  fails: everything it placed is cleared and you can take it again from the
+  giver. Dock at the destination to complete it; completed missions are saved
+  and never come back. Routes are polylines with a width per corner;
+  obstacles are placed by distance along the route and a sideways fraction
+  of its half-width, so a route can be reshaped without re-placing them.
+- **Middleman** (the first mission): the **Unmarked Freighter** at (30, −30)
+  asks you to carry outlaw cargo to **Emporiot**, a Vestaguard trading hub at
+  (138, −125). The route runs through an asteroid belt, a narrow gate, a
+  stretch flanked by Outlaw Sentries (hug the far edge to stay out of range)
+  and a stretch where asteroids drift across the lane. Blue speed blobs give
+  3 s of extra speed. Reward: 30 Matter.
+- **Hidden stations** (`hiddenUntilFound`, like Emporiot) stay off the minimap
+  until you've been within minimap range of them, or a mission points there.
+- **Names** of factions and regions (Outlaw Territory, Vestaguard) live in
+  `config/lore.ts`.
 - **Saving** is automatic, to this device's localStorage: every 5 s and
   whenever the page is hidden or closed. It keeps your position, hull, Matter,
-  upgrades, licenses, which enemies are down (and how long until they return)
-  and loot still floating. Respawn timers count game time, so they pause while
+  upgrades, licenses, which enemies are down (and how long until they return),
+  loot still floating, completed missions and stations you've found. A mission
+  in progress isn't saved; after a reload it's on offer again. Respawn timers count game time, so they pause while
   the game is closed. Tap your avatar (top-left) for Settings, where **Reset
   game** (tap twice) wipes the save.
 
@@ -104,6 +127,8 @@ src/game/
   config/                 Every tunable number lives here
     tuning.ts             Unit size, spawn, respawn, stations, enemy ring, camera, joystick, HUD, minimap
     tidbits.ts            Tidbit catalog: size, health, loot, spawn style, lifetime, contact effects
+    missions.ts           One-time missions: text, reward, cargo, route and obstacles
+    lore.ts               Faction and region names used in descriptions and mission text
     upgrades.ts           Upgrade catalog: per-level cost and stat modifier
     ships.ts              Ship blueprints: base stats, collision radius, weapons
     weapons.ts            Weapon catalog: damage, range, cooldown, projectile speed/look
@@ -136,6 +161,10 @@ src/game/
     Station.ts            Station interfaces + DockingTracker (emits shipDocked / shipUndocked)
     RepairOutpost.ts      Dockable station that converts Matter to hull at a stat-driven rate
     SpaceStation.ts       Dockable station with upgrades behind a docking license
+    Freighter.ts          Dockable cargo ship that gives out missions
+    TradingHub.ts         Dockable trading hub (Emporiot); hidden on the minimap until found
+    Missions.ts           Mission offers, cargo, route watching, obstacles, success/failure
+    Route.ts              A lane with per-corner width: placing things along it, projecting onto it
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks
@@ -144,6 +173,9 @@ src/game/
     tidbits.ts            Tidbit visuals (the asteroid)
     stations.ts           Station visuals (repair outpost, its price label, minimap marker)
     spaceStation.ts       Space station visuals (habitat ring, solar arrays, pylons...)
+    freighter.ts          The freighter (containers, bridge, nav lights)
+    tradingHub.ts         The trading hub (gold core, turning habitat ring, pylons, traffic)
+    missions.ts           Mission route band, ! / ? markers, the back-to-route arrow
     Starfield.ts          Parallax background
   progression/
     Upgrades.ts           Purchased upgrade levels; buying spends Matter and adds stat modifiers
@@ -152,7 +184,8 @@ src/game/
     SaveData.ts           Versioned save format + validation of loaded JSON
     SaveStore.ts          localStorage load / save / clear (best-effort, never throws)
   ui/                     HTML overlays (for menus that need scrolling and buttons)
-    StationUI.ts          Docked hint + slide-up station sheet with license and upgrades
+    StationUI.ts          Docked hint + slide-up station sheet with license, upgrades or a mission offer
+    MissionUI.ts          Banner for mission accepted / complete / failed
     SettingsUI.ts         Top sheet opened from the HUD avatar; Reset game
     SheetDrag.ts          Swipe-down-to-close gesture for the sheet (touch and mouse)
     station-ui.css        Neon styling to match the canvas HUD
@@ -160,6 +193,7 @@ src/game/
     Hud.ts                Layout: status panel, weapon buttons, respawn countdown
     WeaponIndicator.ts    Auto-fire button with reload ring
     Minimap.ts            Radar of nearby ships (simple dots, not a scene redraw)
+    MissionTracker.ts     Mission panel (cargo, progress) and the off-route countdown
 ```
 
 **World space.** Positions are in world units with y pointing up; the player

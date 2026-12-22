@@ -33,6 +33,13 @@ export interface SaveData {
   readonly respawning: readonly { readonly home: Vec2; readonly seconds: number }[];
   /** Loot still floating in space. */
   readonly pickups: readonly { readonly currency: Currency; readonly amount: number; readonly pos: Vec2 }[];
+  /**
+   * Missions done (they never come back). A mission in progress isn't saved:
+   * after a reload it's simply on offer again. Optional so older saves load.
+   */
+  readonly missions?: { readonly completed: readonly string[] };
+  /** Ids of hidden stations the player has found. Optional so older saves load. */
+  readonly discovered?: readonly string[];
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -54,6 +61,9 @@ export const parseSave = (raw: unknown): SaveData | null => {
     !raw.pickups.every((k) => isObj(k) && typeof k.currency === 'string' && isNum(k.amount) && isVec(k.pos))
   )
     return null;
+  const isIds = (v: unknown): boolean => Array.isArray(v) && v.every((id) => typeof id === 'string');
+  if (raw.missions !== undefined && !(isObj(raw.missions) && isIds(raw.missions.completed))) return null;
+  if (raw.discovered !== undefined && !isIds(raw.discovered)) return null;
   return raw as unknown as SaveData;
 };
 
