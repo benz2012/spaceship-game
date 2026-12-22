@@ -44,11 +44,12 @@ export const FREIGHTER = {
   id: 'unmarked-freighter',
   name: 'Unmarked Freighter',
   description: 'An outlaw hauler idling past the sentry line, running dark. Its captain prefers to work through middlemen.',
-  position: { x: 30, y: -30 },
+  // North of Adiaphoron, past the sentry ring: the way out toward Vestaguard space.
+  position: { x: -12, y: 52 },
   /** Docking circle; the hull itself is about half the size of the repair outpost. */
   radius: 1.6,
   /** Which way its nose points (0 = north, clockwise). */
-  heading: 2.2,
+  heading: 0.25,
 } as const;
 
 /**
@@ -59,7 +60,7 @@ export const TRADING_HUB = {
   id: 'emporiot',
   name: 'Emporiot',
   description: `${GOVERNED_NAME} trading hub. Whatever crosses between ${ZONE_NAME} and ${GOVERNED_NAME} space passes through here, with the right papers.`,
-  position: { x: 138, y: -125 },
+  position: { x: 2, y: 196 },
   radius: 4.5,
 } as const;
 
@@ -86,6 +87,12 @@ export const CAMERA = {
   damping: 0.55,
   /** Background stars move at most this fraction of camera speed (nearest layer). */
   starParallax: 0.8,
+  /** How quickly zoom and look-ahead ease to a new framing (per second). */
+  framingRate: 1.5,
+  /** During a mission: zoomed out to see more of the route... */
+  missionZoom: 0.6,
+  /** ...and centered this fraction of the view's height ahead of the ship along it (ship sits low on screen). */
+  missionLookAhead: 0.25,
   /** On death: linger on the explosion this long (s) before panning home... */
   respawnPanDelay: 0.6,
   /** ...then pan for a time that grows with distance, within these bounds (s). */

@@ -113,17 +113,18 @@ export const MISSIONS = {
       ],
     },
     route: {
-      // From the freighter, southeast to the hub. Width is the lane's full width.
+      // From the freighter, north to the hub, winding but always heading up
+      // the screen (a phone's long side). Width is the lane's full width.
       points: [
         { x: FREIGHTER.position.x, y: FREIGHTER.position.y, width: 6 },
-        { x: 44, y: -41, width: 6 },
-        { x: 60, y: -44, width: 5.5 },
-        { x: 73, y: -57, width: 5 },
-        { x: 79, y: -73, width: 3.5 }, // the gate
-        { x: 92, y: -84, width: 5 },
-        { x: 111, y: -87, width: 5 },
-        { x: 124, y: -100, width: 4.5 },
-        { x: 130, y: -114, width: 5 },
+        { x: -8, y: 68, width: 6 },
+        { x: -14, y: 84, width: 5.5 },
+        { x: -6, y: 100, width: 5 },
+        { x: -9, y: 116, width: 3.5 }, // the gate
+        { x: -2, y: 132, width: 5 },
+        { x: -8, y: 150, width: 5 },
+        { x: 0, y: 166, width: 4.5 },
+        { x: -4, y: 182, width: 5 },
         { x: TRADING_HUB.position.x, y: TRADING_HUB.position.y, width: TRADING_HUB.radius * 2 },
       ],
       graceSeconds: 3,

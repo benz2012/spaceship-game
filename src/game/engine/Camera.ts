@@ -1,5 +1,5 @@
 import { CAMERA } from '../config/tuning';
-import { clamp, distance, lerp, vec, type Vec2 } from '../core/math';
+import { clamp, damp, distance, lerp, vec, type Vec2 } from '../core/math';
 
 /**
  * Maps world units (y up) to screen pixels (y down). `zoom` scales how many
@@ -16,6 +16,13 @@ export class Camera {
   /** Target's offset from the camera, in world units. */
   private lead: Vec2 = vec();
   private leadVel: Vec2 = vec();
+  /**
+   * Framing goals on top of following (e.g. a mission zooms out and looks
+   * ahead along its route); the camera eases toward them.
+   */
+  private framing: { zoom: number; ahead: Vec2 | null; aheadFraction: number } = { zoom: 1, ahead: null, aheadFraction: 0 };
+  /** Current look-ahead offset in world units, easing toward the framing goal. */
+  private offset: Vec2 = vec();
   /** Active scripted move, if any; overrides following until it finishes. */
   private pan: { from: Vec2; to: Vec2; delay: number; duration: number; t: number } | null = null;
 
@@ -50,6 +57,16 @@ export class Camera {
   }
 
   /**
+   * Sets how the camera frames the target from now on: `zoom` (1 = normal),
+   * and optionally a direction to look ahead in, placing the target
+   * `aheadFraction` of the view's height back from the center that way.
+   * While looking ahead, the usual movement lead is switched off.
+   */
+  frame(zoom: number, ahead: Vec2 | null = null, aheadFraction = 0): void {
+    this.framing = { zoom, ahead, aheadFraction };
+  }
+
+  /**
    * @param target world position to keep near the center
    * @param motion target velocity as a fraction of its max speed (length 0..1)
    */
@@ -58,6 +75,16 @@ export class Camera {
       this.stepPan(dt);
       return;
     }
+    const f = this.framing;
+    this.zoom = lerp(this.zoom, f.zoom, damp(CAMERA.framingRate, dt));
+    // Look-ahead distance from the goal zoom, so it doesn't creep while zooming.
+    const aheadUnits = f.ahead ? (this.view.height / (this.unitPx * f.zoom)) * f.aheadFraction : 0;
+    const want = f.ahead ? { x: f.ahead.x * aheadUnits, y: f.ahead.y * aheadUnits } : vec();
+    const ease = damp(CAMERA.framingRate, dt);
+    this.offset = { x: lerp(this.offset.x, want.x, ease), y: lerp(this.offset.y, want.y, ease) };
+    if (f.ahead) motion = vec(); // the look-ahead replaces the movement lead
+    target = { x: target.x + this.offset.x, y: target.y + this.offset.y };
+
     const maxLead = (Math.min(this.view.width, this.view.height) * CAMERA.maxLeadFraction) / this.pxPerUnit;
     const k = CAMERA.stiffness;
     const c = 2 * Math.sqrt(k) * CAMERA.damping;

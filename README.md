@@ -88,7 +88,10 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   away) means a job is on offer; dock there and read the offer in its sheet.
   Accepting loads the cargo, which makes the ship heavier (stat modifiers
   tagged `mission:cargo`), and lays out an amber route to the destination,
-  marked with a **?**. Each mission has a time limit (shown in the mission
+  marked with a **?**. During a mission the camera eases out (`missionZoom`)
+  and looks ahead along the route (`missionLookAhead`, in `CAMERA`), so your
+  ship sits low on the screen with the course above it; routes are authored to
+  run mostly north, up the phone's long side. Each mission has a time limit (shown in the mission
   panel; red in the last 15 s). Run out of time, leave the route for 3 s,
   lose all your cargo integrity (every point of hull damage hits the cargo
   too) or lose your ship, and it fails: everything it placed is cleared and you can take it again from the
@@ -98,9 +101,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   one in progress) without touching anything else. Routes are polylines with a width per corner;
   obstacles are placed by distance along the route and a sideways fraction
   of its half-width, so a route can be reshaped without re-placing them.
-- **Middleman** (the first mission): the **Unmarked Freighter** at (30, −30)
+- **Middleman** (the first mission): the **Unmarked Freighter** at (−12, 52), north of Adiaphoron,
   (shown on the minimap only by its **!**; it leaves once the job is done) asks you to carry outlaw cargo to **Emporiot**, a Vestaguard trading hub at
-  (138, −125). The route runs through an asteroid belt, a narrow gate, a
+  (2, 196), straight north. The route runs through an asteroid belt, a narrow gate, a
   stretch flanked by Outlaw Sentries (hug the far edge to stay out of range)
   and a stretch where asteroids drift across the lane (obstacles only: they
   can't be shot and drop nothing). Speed boosts (a ring with a lightning bolt)

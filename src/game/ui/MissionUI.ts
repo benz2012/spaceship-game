@@ -21,7 +21,7 @@ export class MissionUI {
   }
 
   accepted(def: MissionDefinition, destination: string): void {
-    this.show('accepted', 'Mission accepted', def.title, `Follow the route to ${destination}.`, 3.5);
+    this.show('accepted', 'Mission accepted', def.title, `Follow the route to ${destination}.`, 2.5);
   }
 
   completed(def: MissionDefinition): void {

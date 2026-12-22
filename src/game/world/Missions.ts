@@ -119,6 +119,11 @@ export class Missions {
     return this.active?.route ?? null;
   }
 
+  /** How far along the route the ship is, while a mission is active. */
+  get along(): number {
+    return this.active?.along ?? 0;
+  }
+
   accept(id: string): boolean {
     const def = (MISSIONS as Record<string, MissionDefinition>)[id];
     if (!def || this.active || this.completed.has(id)) return false;

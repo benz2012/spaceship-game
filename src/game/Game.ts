@@ -383,6 +383,10 @@ export class Game {
     this.world.update(dt);
     this.missions.update(dt);
     this.discoverStations();
+    // During a mission: zoomed out, looking ahead along the route.
+    const route = this.missions.route;
+    if (route) this.camera.frame(CAMERA.missionZoom, route.directionAt(this.missions.along), CAMERA.missionLookAhead);
+    else this.camera.frame(1);
     this.camera.follow(this.player.pos, this.player.normalizedVelocity, dt);
   }
 
