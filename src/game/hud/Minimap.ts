@@ -54,7 +54,8 @@ export const drawMinimap = (
   const rim = r - 4;
   // Stations are landmarks: beyond range they stay pinned to the rim, dimmed.
   for (const station of world.stations) {
-    if (!isKnown(station)) continue;
+    // Mission givers (freighters) show only as their "!" marker.
+    if (!isKnown(station) || station.kind === 'freighter') continue;
     let o = scale(sub(station.pos, player.pos), pxPerUnit);
     const d = length(o);
     const outside = d > rim - 4;

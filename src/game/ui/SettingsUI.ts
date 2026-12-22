@@ -18,7 +18,11 @@ export class SettingsUI {
   private placed = { x: -1, y: -1, r: -1 };
   private confirmTimer: number | undefined;
 
-  constructor(private readonly onReset: () => void) {
+  constructor(
+    private readonly onReset: () => void,
+    /** Testing aid while missions are being balanced. */
+    private readonly onResetMissions: () => void,
+  ) {
     this.button = document.createElement('button');
     this.button.className = 'avatar-button';
     this.button.setAttribute('aria-label', 'Settings');
@@ -80,6 +84,13 @@ export class SettingsUI {
       <hr />
       <div class="settings-row">
         <div>
+          <div class="settings-title">Reset missions</div>
+          <div class="settings-desc">Makes every mission available again and cancels the one in progress. Keeps everything else.</div>
+        </div>
+        <button class="danger" data-reset-missions>Reset</button>
+      </div>
+      <div class="settings-row">
+        <div>
           <div class="settings-title">Reset game</div>
           <div class="settings-desc">Deletes your saved progress on this device and starts over.</div>
         </div>
@@ -91,6 +102,11 @@ export class SettingsUI {
   private onSheetClick(e: MouseEvent): void {
     const target = e.target as HTMLElement;
     if (target.closest('[data-close]')) {
+      this.close();
+      return;
+    }
+    if (target.closest('button[data-reset-missions]')) {
+      this.onResetMissions();
       this.close();
       return;
     }

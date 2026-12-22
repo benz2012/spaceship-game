@@ -92,11 +92,13 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   (every point of hull damage hits the cargo too) or lose your ship, and it
   fails: everything it placed is cleared and you can take it again from the
   giver. Dock at the destination to complete it; completed missions are saved
-  and never come back. Routes are polylines with a width per corner;
+  and never come back. While missions are being balanced, Settings has a
+  **Reset missions** button that makes them all available again (and cancels
+  one in progress) without touching anything else. Routes are polylines with a width per corner;
   obstacles are placed by distance along the route and a sideways fraction
   of its half-width, so a route can be reshaped without re-placing them.
 - **Middleman** (the first mission): the **Unmarked Freighter** at (30, −30)
-  asks you to carry outlaw cargo to **Emporiot**, a Vestaguard trading hub at
+  (shown on the minimap only by its **!**; it leaves once the job is done) asks you to carry outlaw cargo to **Emporiot**, a Vestaguard trading hub at
   (138, −125). The route runs through an asteroid belt, a narrow gate, a
   stretch flanked by Outlaw Sentries (hug the far edge to stay out of range)
   and a stretch where asteroids drift across the lane. Blue speed blobs give

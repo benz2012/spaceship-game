@@ -193,6 +193,17 @@ export class Missions {
     return out;
   }
 
+  /** Testing aid: abandons the active mission (no failure message) and forgets which are done. */
+  reset(): void {
+    if (this.active) this.end(this.active);
+    this.completed.clear();
+  }
+
+  /** Whether every mission this station gives out is done (a freighter then leaves). */
+  allDoneAt(stationId: string): boolean {
+    return this.offeredAt(stationId).every((def) => this.completed.has(def.id));
+  }
+
   /** Completed mission ids, for saving. */
   completedIds(): string[] {
     return [...this.completed];

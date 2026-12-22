@@ -74,6 +74,8 @@ export class Game {
   /** One-time missions: offers, the one in progress, and which are done. */
   readonly missions: Missions;
   private readonly missionUI = new MissionUI();
+  /** The first mission's giver; it leaves once its jobs are done. */
+  private readonly freighter: Freighter;
   /** Ids of hidden stations the player has found (they then show on the minimap). */
   private readonly discovered = new Set<string>();
   /** Off once the save has been wiped, so nothing re-saves before the reload. */
@@ -114,9 +116,15 @@ export class Game {
         SPACE_STATION.licenseCost,
       ),
     );
-    this.world.addStation(
-      new Freighter(FREIGHTER.id, FREIGHTER.name, FREIGHTER.description, FREIGHTER.position, FREIGHTER.radius, FREIGHTER.heading),
+    this.freighter = new Freighter(
+      FREIGHTER.id,
+      FREIGHTER.name,
+      FREIGHTER.description,
+      FREIGHTER.position,
+      FREIGHTER.radius,
+      FREIGHTER.heading,
     );
+    this.world.addStation(this.freighter);
     this.world.addStation(
       new TradingHub(TRADING_HUB.id, TRADING_HUB.name, TRADING_HUB.description, TRADING_HUB.position, TRADING_HUB.radius),
     );
@@ -128,6 +136,7 @@ export class Game {
       completed: (def) => {
         this.missionUI.completed(def);
         this.stationUI.refresh();
+        this.syncFreighter();
         this.save();
       },
     });
@@ -216,7 +225,10 @@ export class Game {
     });
 
     // Settings (top sheet, opened from the avatar) can wipe the save.
-    this.settingsUI = new SettingsUI(() => this.resetGame());
+    this.settingsUI = new SettingsUI(
+      () => this.resetGame(),
+      () => this.resetMissions(),
+    );
 
     // Saving: restore what was there, then keep it up to date. Autosave runs
     // on a timer and whenever the page is hidden or closed (switching apps,
@@ -245,6 +257,27 @@ export class Game {
     if (this.activity.secondsStill >= TIDBIT_SPAWN_RULES.maxStillSeconds) return false;
     if (distance(p, PLAYER_SPAWN) <= TIDBIT_SPAWN_RULES.startAreaRadius) return false;
     return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_SPAWN_RULES.stationMargin);
+  }
+
+  /** The freighter is only around while it has a job to give. */
+  private syncFreighter(): void {
+    const f = this.freighter;
+    const present = this.world.stations.includes(f);
+    const needed = !this.missions.allDoneAt(f.id);
+    if (needed && !present) this.world.addStation(f);
+    if (!needed && present) {
+      this.world.stations = this.world.stations.filter((s) => s !== f);
+      // Its docking tracker won't run again, so close anything it opened.
+      if (f.docked.has(this.player)) this.stationUI.undock(f);
+    }
+  }
+
+  /** Settings → Reset missions: everything on offer again, the freighter back. */
+  private resetMissions(): void {
+    this.missions.reset();
+    this.missionUI.dismissInfo();
+    this.syncFreighter();
+    this.save();
   }
 
   private stationName(id: string): string {
@@ -309,6 +342,7 @@ export class Game {
     this.upgrades.restore(data.upgrades);
     this.licenses.restore(data.licenses);
     this.missions.restore(data.missions?.completed ?? []);
+    this.syncFreighter();
     for (const id of data.discovered ?? []) this.discovered.add(id);
     for (const [currency, amount] of Object.entries(data.player.wallet))
       p.wallet?.set(currency as Currency, amount);

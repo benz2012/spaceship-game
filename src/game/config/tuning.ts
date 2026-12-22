@@ -139,7 +139,6 @@ export const MINIMAP = {
   stationColor: '#5effc8',
   spaceStationColor: '#7fd8ff',
   tradingHubColor: '#f3d98b',
-  freighterColor: '#ffb347',
   /** Mission markers (! for a job on offer, ? for where to deliver). */
   missionColor: '#ffd166',
 } as const;

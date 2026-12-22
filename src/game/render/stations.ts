@@ -238,8 +238,8 @@ const drawRepairOutpostLabel = (ctx: CanvasRenderingContext2D, outpost: RepairOu
 
 /**
  * Minimap marker for stations: small green square for repair outposts,
- * cyan diamond for space stations, gold hexagon for trading hubs, amber bar
- * for freighters.
+ * cyan diamond for space stations, gold hexagon for trading hubs. (Freighters
+ * have no blip; their mission marker stands in for them.)
  */
 export const drawStationBlip = (ctx: CanvasRenderingContext2D, station: Station, x: number, y: number): void => {
   ctx.lineWidth = 1.5;
@@ -255,11 +255,6 @@ export const drawStationBlip = (ctx: CanvasRenderingContext2D, station: Station,
     }
     ctx.closePath();
     ctx.stroke();
-    return;
-  }
-  if (station.kind === 'freighter') {
-    ctx.fillStyle = MINIMAP.freighterColor;
-    ctx.fillRect(x - 4, y - 1.5, 8, 3);
     return;
   }
   if (station.kind === 'spaceStation') {
