@@ -34,9 +34,13 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   scroller style: the ship flies forward by itself at its top speed and you
   steer by dragging anywhere. Nothing steers for you; following the lane's
   bends is up to you. Two steering styles (`ROUTE_FLIGHT.steering`):
-  `'heading'` (default): dragging sideways turns the nose like a steering
-  wheel, at the ship's turn rate, up to 70° from north, and the ship keeps
-  flying that way when you let go. `'position'`: dragging sideways moves the
+  `'heading'` (default): a steering slider runs along the bottom of the
+  screen (the minimap moves up above it). Its knob is where the nose is
+  headed: center is straight north, the ends are 70° either way, and its
+  arrow points that way. Drag anywhere and the knob slides as far as your
+  finger does; the nose follows at the ship's turn rate, and the knob (and
+  the heading) stay put when you let go. When the mission starts, the ship
+  swings round once to face the route before setting off. `'position'`: dragging sideways moves the
   ship across the lane 1:1 with the screen and it holds that line. The camera
   keeps the lane centered, so the ship moves across the screen with your
   thumb. Drag down to brake. The lane's edges hold you in. Routes flown this
@@ -189,7 +193,7 @@ src/game/
     TradingHub.ts         Dockable trading hub (Emporiot); hidden on the minimap until found
     Missions.ts           Mission offers, cargo, route watching, obstacles, success/failure
     Route.ts              A lane with per-corner width: placing things along it, projecting onto it
-    RouteController.ts    Mission flying: automatic forward, drag to steer sideways, drag down to brake
+    RouteController.ts    Mission flying (with hud/HeadingSlider.ts, its steering slider): automatic forward, drag to steer sideways, drag down to brake
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks

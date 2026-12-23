@@ -5,6 +5,7 @@ import type { World } from '../world/World';
 import { drawPositionIcon, roundCoord } from '../render/position';
 import { drawMatterBlob } from '../render/matter';
 import { drawMinimap } from './Minimap';
+import { drawHeadingSlider, HEADING_SLIDER_HEIGHT, headingSliderLayout, type HeadingSliderState } from './HeadingSlider';
 import { drawWeaponIndicator } from './WeaponIndicator';
 import { drawMissionTracker, drawOffRouteWarning } from './MissionTracker';
 import type { MissionHud, MissionMarker } from '../world/Missions';
@@ -13,6 +14,8 @@ import type { Station } from '../world/Station';
 /** Mission state the HUD shows. */
 export interface HudMission {
   readonly active: MissionHud | null;
+  /** Shown along the bottom while steering a mission route by heading. */
+  readonly slider: HeadingSliderState | null;
   readonly markers: readonly MissionMarker[];
   readonly isKnown: (station: Station) => boolean;
 }
@@ -65,10 +68,12 @@ export class Hud {
       world,
       player,
       left + MINIMAP.radiusPx,
-      height - safe.bottom - MARGIN - MINIMAP.radiusPx,
+      height - safe.bottom - MARGIN - MINIMAP.radiusPx - (mission.slider ? HEADING_SLIDER_HEIGHT : 0),
       mission.markers,
       mission.isKnown,
     );
+
+    if (mission.slider) drawHeadingSlider(ctx, headingSliderLayout(this.screen), mission.slider);
 
     const m = mission.active;
     if (m) {

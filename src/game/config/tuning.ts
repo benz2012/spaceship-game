@@ -114,10 +114,13 @@ export const ROUTE_FLIGHT = {
    * holds that line when you let go.
    */
   steering: 'heading' as 'heading' | 'position',
-  /** Heading steering: finger travel (CSS px) per radian of turn (~0.75 px per degree). */
-  pxPerRadian: 45,
-  /** Heading steering: the nose never points further than this from north (radians), so the ship always climbs. */
+  /**
+   * Heading steering: the nose never points further than this from north
+   * (radians), so the ship always climbs. The steering slider's ends.
+   */
   maxHeading: (70 * Math.PI) / 180,
+  /** Heading steering: how fast (rad/s) the ship swings round to face the route when a mission starts. */
+  alignRate: 3,
   /** Fastest sideways speed (units/s) for a ship with the reference turn radius... */
   lateralSpeed: 4,
   /** ...scaled by sqrt(referenceTurnRadius / turnRadius), so tighter-turning ships slide faster. */

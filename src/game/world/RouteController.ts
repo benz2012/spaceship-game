@@ -1,5 +1,5 @@
 import { ROUTE_FLIGHT } from '../config/tuning';
-import { clamp, damp, headingOf, lerp } from '../core/math';
+import { angleDiff, clamp, damp, headingOf, lerp } from '../core/math';
 import type { Input, RouteSteer } from '../engine/Input';
 import type { Route } from './Route';
 import type { Ship, ShipController } from './Ship';
@@ -26,15 +26,26 @@ export class RouteController implements ShipController {
   /** Heading steering: where the nose points, and where the finger wants it (radians from north, clockwise). */
   private heading: number | null = null;
   private wantHeading = 0;
+  /** Heading steering: swinging round to face the route at the start; no steering or thrust meanwhile. */
+  private aligning = false;
   /** The velocity this controller set last step, to tell when a collision changed it. */
   private lastVel: { x: number; y: number } | null = null;
 
   constructor(
     private readonly input: Input,
     private readonly route: Route,
-    /** Current screen scale, to turn finger pixels into world units. */
+    /** Current screen scale, to turn finger pixels into world units ('position' steering). */
     private readonly pxPerUnit: () => number,
+    /** Finger travel (CSS px) per radian of heading: the steering slider's scale ('heading' steering). */
+    private readonly pxPerRadian: () => number,
   ) {}
+
+  /** For the steering slider: wanted and actual heading. Null unless flying with heading steering. */
+  get steering(): { want: number; actual: number; max: number } | null {
+    if (ROUTE_FLIGHT.steering !== 'heading' || this.heading === null) return null;
+    const max = ROUTE_FLIGHT.maxHeading;
+    return { want: this.wantHeading, actual: clamp(this.heading, -max, max), max };
+  }
 
   update(ship: Ship, dt: number): void {
     ship.directDrive = true;
@@ -102,10 +113,29 @@ export class RouteController implements ShipController {
   ): void {
     const stats = ship.stats;
     const max = ROUTE_FLIGHT.maxHeading;
-    if (this.heading === null) this.heading = this.wantHeading = 0;
+    if (this.heading === null) {
+      // Starting out: swing round from wherever the ship faces to the
+      // route's first stretch, once, before anything else.
+      this.heading = angleDiff(0, ship.heading);
+      this.wantHeading = clamp(headingOf(this.route.directionAt(0)), -max, max);
+      this.aligning = true;
+    }
+    if (this.aligning) {
+      const left = angleDiff(this.heading, this.wantHeading);
+      const swing = ROUTE_FLIGHT.alignRate * dt;
+      this.heading = Math.abs(left) <= swing ? this.wantHeading : this.heading + Math.sign(left) * swing;
+      if (this.heading === this.wantHeading) this.aligning = false;
+      this.speed = 0;
+      ship.vel = { x: 0, y: 0 };
+      this.lastVel = null;
+      ship.throttle = { x: 0, y: 0 };
+      ship.desiredHeading = this.heading;
+      ship.heading = this.heading;
+      return;
+    }
     const turnRate = stats.get('maxSpeed') / Math.max(0.1, stats.get('turnRadius'));
     this.wantHeading = clamp(
-      this.wantHeading + steer.dx / ROUTE_FLIGHT.pxPerRadian + steer.keys * turnRate * dt,
+      this.wantHeading + steer.dx / this.pxPerRadian() + steer.keys * turnRate * dt,
       -max,
       max,
     );
