@@ -90,7 +90,7 @@ export const CAMERA = {
   /** How quickly zoom and look-ahead ease to a new framing (per second). */
   framingRate: 1.5,
   /** During a mission: zoomed out to see more of the route... */
-  missionZoom: 0.6,
+  missionZoom: 0.33,
   /** ...and centered this fraction of the view's height ahead of the ship along it (ship sits low on screen). */
   missionLookAhead: 0.25,
   /** On death: linger on the explosion this long (s) before panning home... */
