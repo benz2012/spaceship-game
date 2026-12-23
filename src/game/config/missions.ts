@@ -53,6 +53,8 @@ export interface MissionDefinition {
   };
   readonly route: {
     readonly points: readonly RoutePoint[];
+    /** Rounds each corner into a curve reaching this far (units) along either side; 0 = sharp corners. */
+    readonly cornerRadius: number;
     /** Seconds the ship may be outside the lane before the mission fails. */
     readonly graceSeconds: number;
   };
@@ -134,6 +136,7 @@ export const MISSIONS = {
         { x: -4, y: 182, width: 5 },
         { x: TRADING_HUB.position.x, y: TRADING_HUB.position.y, width: TRADING_HUB.radius * 2 },
       ],
+      cornerRadius: 7,
       graceSeconds: 3,
     },
     obstacles: {

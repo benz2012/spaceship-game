@@ -119,6 +119,11 @@ export class Missions {
     return this.active?.route ?? null;
   }
 
+  /** How the active mission is flown, or null with no mission. */
+  get controls(): MissionDefinition['controls'] | null {
+    return this.active?.def.controls ?? null;
+  }
+
   /** How far along the route the ship is, while a mission is active. */
   get along(): number {
     return this.active?.along ?? 0;
@@ -127,7 +132,9 @@ export class Missions {
   accept(id: string): boolean {
     const def = (MISSIONS as Record<string, MissionDefinition>)[id];
     if (!def || this.active || this.completed.has(id)) return false;
-    const route = new Route(def.route.points);
+    const route = new Route(def.route.points, def.route.cornerRadius);
+    if (def.controls === 'route' && !route.headsNorth)
+      console.warn(`Mission ${def.id}: route controls need a route that always heads north.`);
     const m: ActiveMission = {
       def,
       route,

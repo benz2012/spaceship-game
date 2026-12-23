@@ -411,11 +411,20 @@ export class Game {
     this.world.update(dt);
     this.missions.update(dt);
     this.discoverStations();
-    // During a mission: zoomed out, looking ahead along the route.
+    // During a mission: zoomed out, looking ahead. On route controls the
+    // camera looks north and keeps the lane centered rather than the ship,
+    // so the ship moves across the screen with the player's thumb.
     const route = this.missions.route;
-    if (route) this.camera.frame(CAMERA.missionZoom, route.directionAt(this.missions.along), CAMERA.missionLookAhead);
-    else this.camera.frame(1);
-    this.camera.follow(this.player.pos, this.player.normalizedVelocity, dt);
+    let focus = this.player.pos;
+    if (route && this.missions.controls === 'route') {
+      this.camera.frame(CAMERA.missionZoom, { x: 0, y: 1 }, CAMERA.missionLookAhead);
+      focus = { x: route.crossing(this.player.pos.y).centerX, y: this.player.pos.y };
+    } else if (route) {
+      this.camera.frame(CAMERA.missionZoom, route.directionAt(this.missions.along), CAMERA.missionLookAhead);
+    } else {
+      this.camera.frame(1);
+    }
+    this.camera.follow(focus, this.player.normalizedVelocity, dt);
   }
 
   private render(): void {

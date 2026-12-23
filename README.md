@@ -30,10 +30,14 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   outer circle) sets its speed. Drag past the edge and the joystick follows your
   thumb. Lift your finger to let the ship coast to a stop.
 - **On a mission route** the controls change (`controls: 'route'` in
-  `config/missions.ts`, `RouteController`, tuned in `ROUTE_FLIGHT`): the ship
-  flies forward along the route by itself at its top speed, and you steer
-  sideways by dragging anywhere, 1:1 with the screen. Drag down to brake. The
-  lane's edges hold you in. Hitting a rock costs speed you have to build back
+  `config/missions.ts`, `RouteController`, tuned in `ROUTE_FLIGHT`), vertical-
+  scroller style: the ship flies north (up the screen) by itself at its top
+  speed, and you own left and right, dragging anywhere, 1:1 with the screen.
+  Nothing steers for you; following the lane's bends is up to you. The camera
+  keeps the lane centered, so the ship moves across the screen with your
+  thumb. Drag down to brake. The lane's edges hold you in. Routes flown this
+  way must always head north; their corners are rounded into curves
+  (`cornerRadius`). Hitting a rock costs speed you have to build back
   up. Left/right and down keys do the same on a keyboard.
 - **Keyboard:** arrow keys or WASD.
 - **Weapons fire automatically** at the nearest enemy inside the dashed range
