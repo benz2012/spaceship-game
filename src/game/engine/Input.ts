@@ -59,6 +59,12 @@ export class Input {
     target.addEventListener('pointerup', release);
     target.addEventListener('pointercancel', release);
     target.addEventListener('contextmenu', (e) => e.preventDefault());
+    // iOS Safari ignores the CSS that should stop its text-selection
+    // magnifier (double-tap-and-hold) and double-tap zoom. Claiming the raw
+    // touches stops those gestures; the pointer events above still fire.
+    for (const type of ['touchstart', 'touchmove', 'touchend'] as const)
+      target.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    target.addEventListener('selectstart', (e) => e.preventDefault());
 
     window.addEventListener('keydown', (e) => this.keys.add(e.code));
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));

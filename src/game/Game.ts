@@ -11,14 +11,12 @@ import {
   SPACE_STATION,
   TRADING_HUB,
   UNIT_PX,
-  ROUTE_FLIGHT,
 } from './config/tuning';
 import { Freighter } from './world/Freighter';
 import { TradingHub } from './world/TradingHub';
 import { Missions } from './world/Missions';
 import { MissionUI } from './ui/MissionUI';
 import { RouteController } from './world/RouteController';
-import { headingSliderLayout } from './hud/HeadingSlider';
 import type { ShipController } from './world/Ship';
 import { seededRng } from './core/rng';
 import { Camera } from './engine/Camera';
@@ -278,12 +276,7 @@ export class Game {
   private takeRouteControls(): void {
     const route = this.missions.route;
     if (!route) return;
-    this.player.controller = new RouteController(
-      this.input,
-      route,
-      () => this.camera.pxPerUnit,
-      () => headingSliderLayout(this.screen).half / ROUTE_FLIGHT.maxHeading,
-    );
+    this.player.controller = new RouteController(this.input, route, () => this.camera.pxPerUnit);
     this.input.mode = 'route';
   }
 
@@ -448,13 +441,9 @@ export class Game {
       markers,
       backTo: mission?.backTo ?? null,
     });
-    const c = this.player.controller;
-    const slider = c instanceof RouteController ? c.steering : null;
-    // The slider is the steering feedback; otherwise the joystick (or finger ring).
-    if (!slider) this.input.render(ctx);
+    this.input.render(ctx);
     this.hud.render(ctx, this.world, this.player, {
       active: mission,
-      slider,
       markers,
       isKnown: (s) => this.isKnown(s),
     });

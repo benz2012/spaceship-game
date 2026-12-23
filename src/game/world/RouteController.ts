@@ -36,16 +36,7 @@ export class RouteController implements ShipController {
     private readonly route: Route,
     /** Current screen scale, to turn finger pixels into world units ('position' steering). */
     private readonly pxPerUnit: () => number,
-    /** Finger travel (CSS px) per radian of heading: the steering slider's scale ('heading' steering). */
-    private readonly pxPerRadian: () => number,
   ) {}
-
-  /** For the steering slider: wanted and actual heading. Null unless flying with heading steering. */
-  get steering(): { want: number; actual: number; max: number } | null {
-    if (ROUTE_FLIGHT.steering !== 'heading' || this.heading === null) return null;
-    const max = ROUTE_FLIGHT.maxHeading;
-    return { want: this.wantHeading, actual: clamp(this.heading, -max, max), max };
-  }
 
   update(ship: Ship, dt: number): void {
     ship.directDrive = true;
@@ -135,7 +126,7 @@ export class RouteController implements ShipController {
     }
     const turnRate = stats.get('maxSpeed') / Math.max(0.1, stats.get('turnRadius'));
     this.wantHeading = clamp(
-      this.wantHeading + steer.dx / this.pxPerRadian() + steer.keys * turnRate * dt,
+      this.wantHeading + steer.dx / ROUTE_FLIGHT.pxPerRadian + steer.keys * turnRate * dt,
       -max,
       max,
     );
