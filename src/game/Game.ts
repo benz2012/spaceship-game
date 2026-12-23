@@ -16,6 +16,8 @@ import { Freighter } from './world/Freighter';
 import { TradingHub } from './world/TradingHub';
 import { Missions } from './world/Missions';
 import { MissionUI } from './ui/MissionUI';
+import { RouteController } from './world/RouteController';
+import type { ShipController } from './world/Ship';
 import { seededRng } from './core/rng';
 import { Camera } from './engine/Camera';
 import { Input } from './engine/Input';
@@ -74,6 +76,8 @@ export class Game {
   /** One-time missions: offers, the one in progress, and which are done. */
   readonly missions: Missions;
   private readonly missionUI = new MissionUI();
+  /** The player's normal controls, handed back when a mission's route controls end. */
+  private readonly freeControls: ShipController;
   /** The first mission's giver; it leaves once its jobs are done. */
   private readonly freighter: Freighter;
   /** Ids of hidden stations the player has found (they then show on the minimap). */
@@ -90,6 +94,7 @@ export class Game {
 
     this.player = createPlayerShip(this.input, PLAYER_SPAWN);
     this.world.addShip(this.player);
+    this.freeControls = this.player.controller;
     this.activity = new PlayerActivity(this.player);
     for (const position of ringField(ENEMY_FIELD)) {
       const enemy = createSentry(position);
@@ -131,9 +136,16 @@ export class Game {
 
     // Missions: offered at their giver, announced as they start and end.
     this.missions = new Missions(this.world, this.player, {
-      accepted: (def) => this.missionUI.accepted(def, this.stationName(def.destination)),
-      failed: (def, reason) => this.missionUI.failed(def, reason),
+      accepted: (def) => {
+        if (def.controls === 'route') this.takeRouteControls();
+        this.missionUI.accepted(def, this.stationName(def.destination));
+      },
+      failed: (def, reason) => {
+        this.restoreControls();
+        this.missionUI.failed(def, reason);
+      },
       completed: (def) => {
+        this.restoreControls();
         this.missionUI.completed(def);
         this.stationUI.refresh();
         this.syncFreighter();
@@ -260,6 +272,21 @@ export class Game {
     return this.world.stations.every((s) => distance(p, s.pos) > s.radius + TIDBIT_SPAWN_RULES.stationMargin);
   }
 
+  /** A mission flown on its route: forward is automatic, the finger steers sideways. */
+  private takeRouteControls(): void {
+    const route = this.missions.route;
+    if (!route) return;
+    this.player.controller = new RouteController(this.input, route, () => this.camera.pxPerUnit);
+    this.input.mode = 'route';
+  }
+
+  private restoreControls(): void {
+    const c = this.player.controller;
+    if (c instanceof RouteController) c.release(this.player);
+    this.player.controller = this.freeControls;
+    this.input.mode = 'stick';
+  }
+
   /** The freighter is only around while it has a job to give. */
   private syncFreighter(): void {
     const f = this.freighter;
@@ -276,6 +303,7 @@ export class Game {
   /** Settings → Reset missions: everything on offer again, the freighter back. */
   private resetMissions(): void {
     this.missions.reset();
+    this.restoreControls();
     this.missionUI.dismissInfo();
     this.syncFreighter();
     this.save();
@@ -404,7 +432,7 @@ export class Game {
       markers,
       backTo: mission?.backTo ?? null,
     });
-    this.input.joystick.render(ctx);
+    this.input.render(ctx);
     this.hud.render(ctx, this.world, this.player, {
       active: mission,
       markers,

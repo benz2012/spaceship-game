@@ -168,7 +168,8 @@ export class Missions {
     const p = m.route.project(this.player.pos);
     m.along = p.along;
     const atDestination = distance(this.player.pos, m.route.end) <= (m.def.route.points.at(-1)!.width / 2);
-    if (p.offset <= p.halfWidth + ROUTE_TOLERANCE || atDestination) {
+    // Flown on the route's own controls, the lane can't be left.
+    if (m.def.controls === 'route' || p.offset <= p.halfWidth + ROUTE_TOLERANCE || atDestination) {
       m.outsideFor = 0;
       m.backTo = null;
     } else {

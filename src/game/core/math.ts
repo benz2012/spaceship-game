@@ -43,3 +43,5 @@ export const normalize = (a: Vec2): Vec2 => {
  */
 export const headingOf = (dir: Vec2): number => Math.atan2(dir.x, dir.y);
 export const fromHeading = (heading: number): Vec2 => ({ x: Math.sin(heading), y: Math.cos(heading) });
+
+export const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.y * b.y;

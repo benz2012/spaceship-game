@@ -37,6 +37,12 @@ export interface MissionDefinition {
   /** Shown when it fails, by reason; "return to try again" is added. */
   readonly failText: Readonly<Record<MissionFailure, string>>;
   readonly reward: Cost;
+  /**
+   * How the route is flown. 'route': forward is automatic and the player
+   * steers sideways within the lane (it can't be left). 'free': normal
+   * flying, and leaving the lane for `graceSeconds` fails the mission.
+   */
+  readonly controls: 'route' | 'free';
   /** Seconds from accepting to docking at the destination, or it fails. */
   readonly timeLimitSeconds: number;
   readonly cargo: {
@@ -102,6 +108,7 @@ export const MISSIONS = {
       timeUp: `Too slow. The buyer's window closed before you made it.`,
     },
     reward: { matter: 30 },
+    controls: 'route',
     // A clean run at base speed takes about a minute.
     timeLimitSeconds: 80,
     cargo: {

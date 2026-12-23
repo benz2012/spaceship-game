@@ -27,7 +27,14 @@ npm run dev        # dev server with hot reload, exposed on your LAN
 
 - **Touch:** press anywhere to place a virtual joystick there, then drag. The
   direction you drag steers the ship; how far you drag (up to the edge of the
-  outer circle) sets its speed. Lift your finger to let the ship coast to a stop.
+  outer circle) sets its speed. Drag past the edge and the joystick follows your
+  thumb. Lift your finger to let the ship coast to a stop.
+- **On a mission route** the controls change (`controls: 'route'` in
+  `config/missions.ts`, `RouteController`, tuned in `ROUTE_FLIGHT`): the ship
+  flies forward along the route by itself at its top speed, and you steer
+  sideways by dragging anywhere, 1:1 with the screen. Drag down to brake. The
+  lane's edges hold you in. Hitting a rock costs speed you have to build back
+  up. Left/right and down keys do the same on a keyboard.
 - **Keyboard:** arrow keys or WASD.
 - **Weapons fire automatically** at the nearest enemy inside the dashed range
   ring, whichever way the ship is facing. The ring only appears as an enemy
@@ -92,9 +99,9 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   and looks ahead along the route (`missionLookAhead`, in `CAMERA`), so your
   ship sits low on the screen with the course above it; routes are authored to
   run mostly north, up the phone's long side. Each mission has a time limit (shown in the mission
-  panel; red in the last 15 s). Run out of time, leave the route for 3 s,
-  lose all your cargo integrity (every point of hull damage hits the cargo
-  too) or lose your ship, and it fails: everything it placed is cleared and you can take it again from the
+  panel; red in the last 15 s). Run out of time, lose all your cargo integrity (every point of hull damage hits the cargo
+  too) or lose your ship (or, on a `controls: 'free'` mission, leave the route
+  for 3 s), and it fails: everything it placed is cleared and you can take it again from the
   giver. Dock at the destination to complete it; completed missions are saved
   and never come back. While missions are being balanced, Settings has a
   **Reset missions** button that makes them all available again (and cancels
@@ -174,6 +181,7 @@ src/game/
     TradingHub.ts         Dockable trading hub (Emporiot); hidden on the minimap until found
     Missions.ts           Mission offers, cargo, route watching, obstacles, success/failure
     Route.ts              A lane with per-corner width: placing things along it, projecting onto it
+    RouteController.ts    Mission flying: automatic forward, drag to steer sideways, drag down to brake
   render/                 Drawing only
     WorldRenderer.ts      Ships, shots, range rings, health bars, effects
     hulls.ts              How each ship type looks

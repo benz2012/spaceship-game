@@ -5,6 +5,8 @@ import type { Vec2 } from '../core/math';
  * Floating virtual joystick: wherever a touch starts becomes the stick's
  * center. Dragging away from it gives a direction and an amplitude (0..1)
  * that grows until the thumb reaches `radius`, then stays at full strength.
+ * Dragging further pulls the base along behind the thumb, so a hand that
+ * creeps never ends up pinned against the edge.
  */
 export class Joystick {
   /** Distance (CSS px) from center at which the stick is fully deflected. */
@@ -25,7 +27,15 @@ export class Joystick {
   }
 
   move(x: number, y: number): void {
-    if (this.origin) this.thumb = { x, y };
+    if (!this.origin) return;
+    this.thumb = { x, y };
+    const dx = x - this.origin.x;
+    const dy = y - this.origin.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > this.radius) {
+      const k = (dist - this.radius) / dist;
+      this.origin = { x: this.origin.x + dx * k, y: this.origin.y + dy * k };
+    }
   }
 
   release(): void {

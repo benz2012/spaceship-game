@@ -101,6 +101,27 @@ export const CAMERA = {
   respawnPanSecondsPerUnit: 0.1,
 } as const;
 
+/**
+ * Flying a mission route: forward is automatic (at the ship's top speed,
+ * with its usual acceleration); the finger steers sideways, 1:1 with the
+ * screen, and dragging down brakes.
+ */
+export const ROUTE_FLIGHT = {
+  /** Fastest sideways speed (units/s) for a ship with the reference turn radius... */
+  lateralSpeed: 4,
+  /** ...scaled by sqrt(referenceTurnRadius / turnRadius), so tighter-turning ships slide faster. */
+  referenceTurnRadius: 2,
+  /** How eagerly the ship closes the gap to where the finger wants it (per second). */
+  lateralResponse: 8,
+  /** Dragging down this far (CSS px) past a small dead zone is full brake... */
+  brakeDragPx: 70,
+  brakeDeadPx: 12,
+  /** ...which slows to this fraction of top speed. */
+  brakeSpeedFraction: 0.35,
+  /** How quickly the ship's line follows the route's bends (per second). */
+  bendRate: 4,
+} as const;
+
 /** Touch joystick: distance (CSS px) from its center at which it's fully deflected. */
 export const JOYSTICK_RADIUS = 64;
 

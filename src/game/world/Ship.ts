@@ -77,6 +77,7 @@ export class Ship {
   readonly health: Health;
   readonly radius: number;
   hull: Hull;
+  /** Swappable at runtime, e.g. a mission takes over steering. */
   controller: ShipController;
   weapons: Weapon[];
   readonly wallet: Wallet | null;
@@ -95,6 +96,11 @@ export class Ship {
   throttle: Vec2 = vec();
   /** Set by the controller: heading to turn toward, or null to hold course. */
   desiredHeading: number | null = null;
+  /**
+   * Set by the controller: it sets `vel` itself each step (e.g. flying a
+   * mission route), so the usual throttle-and-turn-radius movement is skipped.
+   */
+  directDrive = false;
 
   alive = true;
   /** Seconds left frozen: no control, no firing, can't be hurt. */
@@ -192,6 +198,12 @@ export class Ship {
   }
 
   private move(dt: number): void {
+    if (this.directDrive && !this.frozen) {
+      this.pos = add(this.pos, scale(this.vel, dt));
+      this.thrust = lerp(this.thrust, length(this.vel) > 0.1 ? 1 : 0, damp(12, dt));
+      this.turnNose(dt);
+      return;
+    }
     const amp = length(this.throttle);
     const maxSpeed = this.stats.get('maxSpeed');
     let speed = length(this.vel);
@@ -230,7 +242,11 @@ export class Ship {
     if (amp === 0 && speed < 0.05) this.vel = vec();
     this.pos = add(this.pos, scale(this.vel, dt));
     this.thrust = lerp(this.thrust, amp, damp(12, dt));
+    this.turnNose(dt);
+  }
 
+  /** Eases the nose toward `desiredHeading`, banking (tilt) while it turns. */
+  private turnNose(dt: number): void {
     let turned = 0;
     if (this.desiredHeading !== null) {
       turned = angleDiff(this.heading, this.desiredHeading) * damp(this.stats.get('turnRate'), dt);

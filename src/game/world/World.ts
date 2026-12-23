@@ -2,7 +2,7 @@ import { EventBus } from '../core/Events';
 import { Scheduler } from '../core/Scheduler';
 import { PICKUPS } from '../config/tuning';
 import type { TimedStatEffect } from '../config/tidbits';
-import { add, damp, distance, length, lerp, normalize, scale, sub, type Vec2 } from '../core/math';
+import { add, damp, distance, dot, length, lerp, normalize, scale, sub, type Vec2 } from '../core/math';
 import { Explosion, type Effect } from './effects';
 import type { Pickup } from './Pickup';
 import type { Projectile } from './Projectile';
@@ -357,7 +357,6 @@ export class World {
   }
 }
 
-const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.y * b.y;
 
 /** Removes the part of a ship's velocity heading along `dir`. */
 const cancelToward = (ship: Ship, dir: Vec2): void => {
