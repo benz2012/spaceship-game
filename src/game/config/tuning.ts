@@ -107,6 +107,17 @@ export const CAMERA = {
  * screen, and dragging down brakes.
  */
 export const ROUTE_FLIGHT = {
+  /**
+   * 'heading': sideways drag turns the ship's nose (like a steering wheel),
+   * and it keeps flying that way when you let go.
+   * 'position': sideways drag moves the ship across the lane 1:1, and it
+   * holds that line when you let go.
+   */
+  steering: 'heading' as 'heading' | 'position',
+  /** Heading steering: finger travel (CSS px) per radian of turn (~0.75 px per degree). */
+  pxPerRadian: 45,
+  /** Heading steering: the nose never points further than this from north (radians), so the ship always climbs. */
+  maxHeading: (70 * Math.PI) / 180,
   /** Fastest sideways speed (units/s) for a ship with the reference turn radius... */
   lateralSpeed: 4,
   /** ...scaled by sqrt(referenceTurnRadius / turnRadius), so tighter-turning ships slide faster. */

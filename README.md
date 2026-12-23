@@ -31,9 +31,13 @@ npm run dev        # dev server with hot reload, exposed on your LAN
   thumb. Lift your finger to let the ship coast to a stop.
 - **On a mission route** the controls change (`controls: 'route'` in
   `config/missions.ts`, `RouteController`, tuned in `ROUTE_FLIGHT`), vertical-
-  scroller style: the ship flies north (up the screen) by itself at its top
-  speed, and you own left and right, dragging anywhere, 1:1 with the screen.
-  Nothing steers for you; following the lane's bends is up to you. The camera
+  scroller style: the ship flies forward by itself at its top speed and you
+  steer by dragging anywhere. Nothing steers for you; following the lane's
+  bends is up to you. Two steering styles (`ROUTE_FLIGHT.steering`):
+  `'heading'` (default): dragging sideways turns the nose like a steering
+  wheel, at the ship's turn rate, up to 70° from north, and the ship keeps
+  flying that way when you let go. `'position'`: dragging sideways moves the
+  ship across the lane 1:1 with the screen and it holds that line. The camera
   keeps the lane centered, so the ship moves across the screen with your
   thumb. Drag down to brake. The lane's edges hold you in. Routes flown this
   way must always head north; their corners are rounded into curves
